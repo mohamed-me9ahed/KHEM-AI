@@ -1,0 +1,209 @@
+table_name,total_columns,columns_details
+admin_users,4,"user_id | uuid | Nullable: NO | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+is_active | boolean | Nullable: YES | Default: false
+full_name | text | Nullable: YES | Default: -"
+ai_insights_log,9,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+insight_type | text | Nullable: NO | Default: -
+severity | text | Nullable: NO | Default: 'info'::text
+title | text | Nullable: NO | Default: -
+summary | text | Nullable: NO | Default: -
+payload | jsonb | Nullable: YES | Default: -
+status | text | Nullable: NO | Default: 'active'::text
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+actioned_at | timestamp with time zone | Nullable: YES | Default: -"
+bot_conversations,13,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+customer_id | uuid | Nullable: YES | Default: -
+telegram_chat_id | text | Nullable: NO | Default: -
+customer_name | text | Nullable: NO | Default: -
+status | text | Nullable: NO | Default: 'bot_active'::text
+detected_intent | text | Nullable: YES | Default: -
+order_id | uuid | Nullable: YES | Default: -
+last_message_preview | text | Nullable: YES | Default: -
+unread_count | integer | Nullable: NO | Default: 0
+started_at | timestamp with time zone | Nullable: NO | Default: now()
+updated_at | timestamp with time zone | Nullable: NO | Default: now()
+cleared_before | timestamp with time zone | Nullable: YES | Default: -
+session_epoch | integer | Nullable: NO | Default: 1"
+bot_messages,6,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+conversation_id | uuid | Nullable: NO | Default: -
+sender | text | Nullable: NO | Default: -
+body | text | Nullable: NO | Default: -
+metadata | jsonb | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()"
+bot_settings,15,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+opening_hours | text | Nullable: NO | Default: 'Daily 11:00 AM – 1:00 AM'::text
+delivery_zones | text | Nullable: NO | Default: 'Maadi, Downtown, Zamalek, Heliopolis, Nasr City, Mohandessin, Sheikh Zayed'::text
+delivery_fee_default | numeric | Nullable: NO | Default: 25.00
+active_announcement | text | Nullable: YES | Default: -
+auto_confirm_enabled | boolean | Nullable: NO | Default: false
+auto_confirm_threshold | numeric | Nullable: NO | Default: 95.00
+upsell_mode | text | Nullable: NO | Default: 'balanced'::text
+updated_by | uuid | Nullable: YES | Default: -
+updated_at | timestamp with time zone | Nullable: NO | Default: now()
+owner_telegram_chat_id | text | Nullable: YES | Default: -
+auto_86_enabled | boolean | Nullable: NO | Default: true
+guardrail_notes | text | Nullable: YES | Default: -
+daily_sales_goals | jsonb | Nullable: NO | Default: '{""by_date"": {}, ""default_goal"": 10000}'::jsonb
+auto_prep_enabled | boolean | Nullable: NO | Default: false"
+customers,6,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+telegram_id | bigint | Nullable: NO | Default: -
+full_name | text | Nullable: YES | Default: -
+phone | text | Nullable: YES | Default: -
+address | text | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()"
+ingredients,9,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+name | text | Nullable: NO | Default: -
+unit | text | Nullable: NO | Default: -
+current_stock | numeric | Nullable: NO | Default: 0
+minimum_stock | numeric | Nullable: NO | Default: 0
+updated_at | timestamp with time zone | Nullable: NO | Default: now()
+cost_per_unit | numeric | Nullable: YES | Default: -
+supplier | text | Nullable: YES | Default: -
+supplier_id | uuid | Nullable: YES | Default: -"
+inventory_movements,11,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+ingredient_id | uuid | Nullable: NO | Default: -
+movement_type | text | Nullable: NO | Default: -
+quantity | numeric | Nullable: NO | Default: -
+order_id | uuid | Nullable: YES | Default: -
+notes | text | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+created_by | text | Nullable: YES | Default: -
+note | text | Nullable: YES | Default: -
+ingredient_name | text | Nullable: YES | Default: -
+unit | text | Nullable: YES | Default: -"
+inventory_status,7,"id | uuid | Nullable: NO | Default: -
+name | text | Nullable: NO | Default: -
+unit | text | Nullable: NO | Default: -
+current_stock | numeric | Nullable: NO | Default: 0
+minimum_stock | numeric | Nullable: NO | Default: 0
+low_stock | boolean | Nullable: NO | Default: false
+updated_at | timestamp with time zone | Nullable: NO | Default: now()"
+menu_items,11,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+name | text | Nullable: NO | Default: -
+description | text | Nullable: YES | Default: -
+price | numeric | Nullable: NO | Default: -
+is_available | boolean | Nullable: NO | Default: true
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+category | text | Nullable: YES | Default: -
+prep_time_minutes | integer | Nullable: YES | Default: -
+auto_86_disabled | boolean | Nullable: NO | Default: false
+auto_86_reason | text | Nullable: YES | Default: -
+auto_86_at | timestamp with time zone | Nullable: YES | Default: -"
+operating_expenses,10,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+name | text | Nullable: NO | Default: -
+category | text | Nullable: NO | Default: 'other'::text
+amount | numeric | Nullable: NO | Default: 0
+cadence | text | Nullable: NO | Default: 'monthly'::text
+expense_date | date | Nullable: YES | Default: -
+is_active | boolean | Nullable: NO | Default: true
+notes | text | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+updated_at | timestamp with time zone | Nullable: NO | Default: now()"
+order_items,8,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+order_id | uuid | Nullable: NO | Default: -
+menu_item_id | uuid | Nullable: NO | Default: -
+quantity | integer | Nullable: NO | Default: -
+unit_price | numeric | Nullable: NO | Default: -
+notes | text | Nullable: YES | Default: -
+is_complimentary | boolean | Nullable: NO | Default: false
+offer_label | text | Nullable: YES | Default: -"
+orders,28,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+customer_id | uuid | Nullable: NO | Default: gen_random_uuid()
+order_status | text | Nullable: NO | Default: 'pending_confirmation'::text
+total_amount | numeric | Nullable: NO | Default: 0
+delivery_address | text | Nullable: YES | Default: -
+idempotency_key | text | Nullable: NO | Default: -
+stock_deducted_at | timestamp with time zone | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+customer_notes | text | Nullable: YES | Default: -
+status | text | Nullable: YES | Default: -
+delivery_fee | integer | Nullable: YES | Default: -
+source | text | Nullable: YES | Default: -
+subtotal | integer | Nullable: YES | Default: -
+telegram_raw_message | text | Nullable: YES | Default: -
+confirmed_at | timestamp with time zone | Nullable: YES | Default: -
+prepared_at | timestamp with time zone | Nullable: YES | Default: -
+completed_at | timestamp with time zone | Nullable: YES | Default: -
+updated_at | timestamp with time zone | Nullable: YES | Default: now()
+ai_confidence_score | numeric | Nullable: YES | Default: -
+ai_verification_notes | jsonb | Nullable: YES | Default: -
+prep_started_at | timestamp with time zone | Nullable: YES | Default: -
+extra_prep_minutes | integer | Nullable: NO | Default: 0
+dispatched_at | timestamp with time zone | Nullable: YES | Default: -
+dispatch_notified_at | timestamp with time zone | Nullable: YES | Default: -
+is_complimentary | boolean | Nullable: NO | Default: false
+applied_offer_id | uuid | Nullable: YES | Default: -
+applied_offer_name | text | Nullable: YES | Default: -
+discount_amount | numeric | Nullable: NO | Default: 0"
+recipes,4,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+menu_item_id | uuid | Nullable: NO | Default: -
+ingredient_id | uuid | Nullable: NO | Default: -
+quantity_required | numeric | Nullable: NO | Default: -"
+shift_reports,26,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+shift_date | date | Nullable: NO | Default: CURRENT_DATE
+closed_by | uuid | Nullable: YES | Default: -
+closed_by_name | text | Nullable: YES | Default: -
+total_orders | integer | Nullable: NO | Default: 0
+delivered_orders | integer | Nullable: NO | Default: 0
+cancelled_orders | integer | Nullable: NO | Default: 0
+total_revenue | numeric | Nullable: NO | Default: 0
+total_food_cost | numeric | Nullable: NO | Default: 0
+total_waste_cost | numeric | Nullable: NO | Default: 0
+top_dishes | jsonb | Nullable: YES | Default: -
+low_stock_snapshot | jsonb | Nullable: YES | Default: -
+notes | text | Nullable: YES | Default: -
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+shift_label | text | Nullable: YES | Default: 'Full Day Shift'::text
+gross_sales | numeric | Nullable: NO | Default: 0
+total_discounts | numeric | Nullable: NO | Default: 0
+complimentary_cost | numeric | Nullable: NO | Default: 0
+delivery_fees_collected | numeric | Nullable: NO | Default: 0
+operating_expenses_allocated | numeric | Nullable: NO | Default: 0
+net_profit | numeric | Nullable: NO | Default: 0
+expected_revenue | numeric | Nullable: NO | Default: 0
+cash_collected | numeric | Nullable: YES | Default: -
+card_collected | numeric | Nullable: YES | Default: -
+cash_variance | numeric | Nullable: YES | Default: -
+channel_breakdown | jsonb | Nullable: YES | Default: -"
+special_offers,29,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+name | text | Nullable: NO | Default: -
+description | text | Nullable: YES | Default: -
+offer_type | text | Nullable: NO | Default: -
+discount_value | numeric | Nullable: NO | Default: 0
+menu_item_id | uuid | Nullable: YES | Default: -
+category | text | Nullable: YES | Default: -
+min_order_amount | numeric | Nullable: NO | Default: 0
+schedule_mode | text | Nullable: NO | Default: 'manual'::text
+starts_at | timestamp with time zone | Nullable: YES | Default: -
+ends_at | timestamp with time zone | Nullable: YES | Default: -
+is_active | boolean | Nullable: NO | Default: true
+auto_apply | boolean | Nullable: NO | Default: false
+usage_count | integer | Nullable: NO | Default: 0
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+updated_at | timestamp with time zone | Nullable: NO | Default: now()
+target_scope | text | Nullable: NO | Default: 'entire_order'::text
+target_menu_item_ids | ARRAY | Nullable: NO | Default: ARRAY[]::uuid[]
+target_categories | ARRAY | Nullable: NO | Default: ARRAY[]::text[]
+max_discount_amount | numeric | Nullable: YES | Default: -
+max_uses | integer | Nullable: YES | Default: -
+applicable_channels | ARRAY | Nullable: NO | Default: ARRAY['telegram'::text, 'admin'::text, 'phone'::text, 'walk_in'::text]
+active_days | ARRAY | Nullable: NO | Default: ARRAY[0, 1, 2, 3, 4, 5, 6]
+happy_hour_start | text | Nullable: YES | Default: -
+happy_hour_end | text | Nullable: YES | Default: -
+promo_code | text | Nullable: YES | Default: -
+buy_quantity | integer | Nullable: NO | Default: 1
+get_quantity | integer | Nullable: NO | Default: 1
+reward_menu_item_id | uuid | Nullable: YES | Default: -"
+suppliers,12,"id | uuid | Nullable: NO | Default: gen_random_uuid()
+name | text | Nullable: NO | Default: -
+contact_name | text | Nullable: YES | Default: -
+phone | text | Nullable: YES | Default: -
+whatsapp | text | Nullable: YES | Default: -
+email | text | Nullable: YES | Default: -
+category | text | Nullable: YES | Default: -
+lead_time_days | integer | Nullable: NO | Default: 1
+notes | text | Nullable: YES | Default: -
+is_active | boolean | Nullable: NO | Default: true
+created_at | timestamp with time zone | Nullable: NO | Default: now()
+updated_at | timestamp with time zone | Nullable: NO | Default: now()"
