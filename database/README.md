@@ -1,88 +1,188 @@
 # KHEM AI – Database Documentation
 
-## Overview
+\<p align="center">   \<strong>Database Architecture & Schema Documentation\</strong> \</p>
 
-KHEM AI is an AI-powered restaurant management and automation system developed as part of the Digital Egypt Pioneers Initiative (DEPI).
+\<p align="center">   PostgreSQL | Supabase | Restaurant Management System \</p>
 
-This directory contains the database documentation and schema structure used by the KHEM AI platform.
+---
 
-The database is built using PostgreSQL through Supabase.
+## 1. Overview
 
-## Database Architecture
+**KHEM AI** is an AI-powered restaurant management and automation platform developed as part of the **Digital Egypt Pioneers Initiative (DEPI)**.
 
-The database is designed to support the following modules:
+This directory contains the database structure documentation for the KHEM AI platform, including its database tables, columns, data types, nullability, and default values.
 
-### 1. Customer Management
+The database is built using **PostgreSQL** and hosted on **Supabase**.
+
+The database is designed to support restaurant operations, customer management, order processing, inventory tracking, AI assistant interactions, and financial reporting.
+
+---
+
+## 2. Database Technologies
+
+| Technology | Purpose                                   |
+| ---------- | ----------------------------------------- |
+| PostgreSQL | Relational database management system     |
+| Supabase   | Backend platform and database hosting     |
+| SQL        | Database queries and operations           |
+| JSONB      | Storing structured and flexible JSON data |
+| UUID       | Unique record identification              |
+
+---
+
+## 3. Database Overview
+
+The current database contains:
+
+| Metric            |      Count |
+| ----------------- | ---------: |
+| Total Tables      |         17 |
+| Total Columns     |        208 |
+| Database Engine   | PostgreSQL |
+| Database Platform |   Supabase |
+| Schema            |     public |
+
+---
+
+## 4. Database Tables
+
+The database consists of 17 tables organized around the main functional modules of the platform.
+
+| No. | Table Name            | Description                                                        |
+| --: | --------------------- | ------------------------------------------------------------------ |
+|   1 | `customers`           | Stores customer information and contact details.                   |
+|   2 | `menu_items`          | Stores restaurant menu items, categories, and pricing information. |
+|   3 | `orders`              | Stores customer orders and order-related information.              |
+|   4 | `order_items`         | Stores individual items associated with orders.                    |
+|   5 | `ingredients`         | Stores ingredient information and inventory-related details.       |
+|   6 | `recipes`             | Stores recipe information.                                         |
+|   7 | `inventory_movements` | Tracks inventory movements and stock changes.                      |
+|   8 | `admin_users`         | Stores administrative user information.                            |
+|   9 | `inventory_status`    | Stores inventory status information.                               |
+|  10 | `suppliers`           | Stores supplier information.                                       |
+|  11 | `bot_conversations`   | Stores Telegram bot conversation information.                      |
+|  12 | `bot_messages`        | Stores messages exchanged within bot conversations.                |
+|  13 | `bot_settings`        | Stores configuration settings for the AI assistant and bot.        |
+|  14 | `ai_insights_log`     | Stores AI-generated insights and related information.              |
+|  15 | `shift_reports`       | Stores restaurant shift reports and operational information.       |
+|  16 | `special_offers`      | Stores promotional offers and discount information.                |
+|  17 | `operating_expenses`  | Stores restaurant operating expense records.                       |
+
+---
+
+## 5. Database Modules
+
+### Customer Management
+
 - Customer information.
-- Telegram user identification.
-- Contact information and delivery addresses.
+- Contact details.
+- Customer-related records.
 
-### 2. Order Management
-- Order creation and tracking.
-- Order items and quantities.
-- Order status management.
-- Order confirmation and delivery tracking.
+**Tables:** `customers`
 
-### 3. Menu Management
-- Menu items and categories.
-- Pricing and availability.
-- Preparation time.
-- Automatic item availability management.
+### Order Management
 
-### 4. Inventory Management
-- Ingredients and stock levels.
-- Recipes and ingredient requirements.
+- Order records.
+- Order items.
+- Order-related information.
+
+**Tables:** `orders`, `order_items`
+
+### Menu Management
+
+- Menu items.
+- Categories.
+- Pricing and availability information.
+
+**Tables:** `menu_items`
+
+### Inventory Management
+
+- Ingredients.
+- Recipes.
 - Inventory movements.
-- Supplier management.
-- Low-stock monitoring.
+- Inventory status.
+- Supplier records.
 
-### 5. AI Assistant & Conversations
-- Telegram bot conversations.
+**Tables:** `ingredients`, `recipes`, `inventory_movements`, `inventory_status`, `suppliers`
+
+### AI Assistant & Telegram Integration
+
+- Bot conversations.
 - Message history.
-- Intent detection.
-- AI-generated insights.
-- Bot configuration and automation settings.
+- Bot configuration.
+- AI insights.
 
-### 6. Offers & Promotions
-- Special offers.
-- Discount management.
-- Promotional codes.
-- Automatic offer application.
+**Tables:** `bot_conversations`, `bot_messages`, `bot_settings`, `ai_insights_log`
 
-### 7. Financial Management & Analytics
+### Administration
+
+- Administrative user records.
+
+**Tables:** `admin_users`
+
+### Financial Management & Reporting
+
 - Shift reports.
-- Revenue tracking.
-- Discounts and expenses.
-- Food costs and net profit.
-- Sales performance analysis.
+- Special offers.
+- Operating expenses.
 
-## Security
+**Tables:** `shift_reports`, `special_offers`, `operating_expenses`
 
-The database uses Supabase Row Level Security (RLS) policies to control access to sensitive data.
+---
 
-Administrative operations are restricted through an admin verification function.
+## 6. Schema Documentation
 
-## Database Technologies
+The file `database_schema_complete.csv` provides a detailed overview of all database tables and their columns.
 
-- PostgreSQL
-- Supabase
-- SQL
-- Row Level Security (RLS)
-- JSONB
+For each table, it documents:
 
-## Project Structure
+| Field             | Description                                                |
+| ----------------- | ---------------------------------------------------------- |
+| `table_name`      | Database table name.                                       |
+| `total_columns`   | Total number of columns in the table.                      |
+| `columns_details` | Column names, data types, nullability, and default values. |
+
+Each column entry includes:
+
+- Column name.
+- PostgreSQL data type.
+- Nullable status (`YES` / `NO`).
+- Default value, when defined.
+
+---
+
+## 7. Repository Structure
 
 ```text
 database/
+│
 ├── README.md
-├── schema.sql
-├── database_schema.md
-├── relationships.md
-└── rls_policies.sql
+└── database_schema_complete.csv
 ```
 
-## Important Note
+---
 
-This repository contains database documentation and schema definitions only.
+## 8. Data & Security Notice
 
-No production customer data, credentials, API keys, or sensitive information should be committed.
+This directory contains database structure documentation only.
+
+It does not contain production customer records, order records, passwords, API keys, or database credentials.
+
+The CSV file documents database metadata and does not represent a complete SQL database backup.
+
+---
+
+## 9. Project Information
+
+**Project:** KHEM AI
+**Program:** Digital Egypt Pioneers Initiative (DEPI)
+**Database:** PostgreSQL
+**Backend Platform:** Supabase
+**Schema:** public
+
+---
+
+\<p align="center">
+&#x20; \<strong>KHEM AI – Intelligent Restaurant Management & Automation\</strong>
+\</p>
