@@ -1,0 +1,1333 @@
+{
+  "name": "KHEM Owner Executive AI & Stock Guardian",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            },
+            {
+              "triggerAtHour": 14
+            },
+            {
+              "triggerAtHour": 23
+            }
+          ]
+        }
+      },
+      "id": "9eb3e473-beb6-4471-9365-aa5872ce5947",
+      "name": "3x Daily Stock Briefs (Cairo)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/run_auto_86_stock_guardian",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  // Determine whether this run is a silent webhook check or one of the 3 daily Cairo briefings\n  const isWebhook = Boolean($json.body || $json.headers);\n  const hour = $now.setZone('Africa/Cairo').hour;\n  const scheduledSlot = hour < 12 ? 'morning_brief' : (hour < 19 ? 'lunch_brief' : 'eod_brief');\n  return {\n    p_trigger_source: isWebhook ? ($json.body?.trigger_source || 'inventory_movement') : scheduledSlot,\n    p_force_notify: isWebhook ? Boolean($json.body?.force_notify) : false\n  };\n})() }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "660a54be-9401-4c92-993c-3d0ef2a12d4c",
+      "name": "Run Auto-86 & Stock Brief RPC",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        96
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-stock-guardian",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6caa4e14-c136-41f2-8a60-4226fa1190d1",
+      "name": "Silent Auto-86 Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "webhookId": "53bac673-654a-40a4-9107-0aa801679901"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "notify-brief",
+              "leftValue": "={{ Boolean($('Run Auto-86 & Stock Brief RPC').item.json.should_notify_owner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "23cd381c-0a52-4dfc-b9c2-daedb473bec0",
+      "name": "Send Scheduled Brief?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        528,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_OWNER_TELEGRAM_CHAT_ID",
+        "text": "={{ String($('Run Auto-86 & Stock Brief RPC').item.json.telegram_alert_html || 'KHEM AI stock check complete.') }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📧 Draft Restock Email (Live Prices)",
+                    "additionalFields": {
+                      "callback_data": "draft_email_all"
+                    }
+                  },
+                  {
+                    "text": "📊 Full Restaurant Overview",
+                    "additionalFields": {
+                      "callback_data": "full_overview"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "2138bc3c-3d4b-4a95-92ed-983e16fced0e",
+      "name": "Send Owner 3x Daily Brief",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        -112
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "1669f31f-e796-4f9e-ad77-63572794adec",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/owner_bot_log_reply",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_chat_id: 'YOUR_OWNER_TELEGRAM_CHAT_ID', p_reply_text: $('Send Owner 3x Daily Brief').item.json.result?.text || 'Scheduled Stock Brief Sent', p_event_type: $('Run Auto-86 & Stock Brief RPC').item.json.trigger_source || 'scheduled_brief' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "7677c89a-36a1-4e0a-bbf4-cb052e4a4e62",
+      "name": "Log Brief To Owner Bridge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        976,
+        -112
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "is-silent-webhook",
+              "leftValue": "={{ !['morning_brief', 'lunch_brief', 'eod_brief', 'scheduled'].includes(String($('Run Auto-86 & Stock Brief RPC').item.json.trigger_source || '')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cb4ce92a-5c2b-4923-96b6-ddce1709af7f",
+      "name": "Was Silent Webhook Call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $('Run Auto-86 & Stock Brief RPC').item.json, { owner_notified: Boolean($('Run Auto-86 & Stock Brief RPC').item.json.should_notify_owner) }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "98f685f3-c238-4584-8c68-e54b503b4d69",
+      "name": "Respond 200 Silent Auto-86",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1424,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "is-webhook-err",
+              "leftValue": "={{ (() => { try { const j = $('Silent Auto-86 Webhook').first()?.json; return Boolean(j && ('headers' in j || 'body' in j)); } catch (e) { return false; } })() }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "88df5fb8-95a0-4df7-b26f-9c020b7f363e",
+      "name": "Was Webhook Call? (Error)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        528,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'upstream_error', message: $json.error?.message || 'Auto-86 RPC failed.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "bea4f8a1-ee29-4991-9a36-a973f355c39c",
+      "name": "Respond 502 Auto-86 Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {
+          "chatIds": "YOUR_OWNER_TELEGRAM_CHAT_ID"
+        }
+      },
+      "id": "de5aed31-5645-4038-a229-9baf37046268",
+      "name": "Owner Telegram Message",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        896
+      ],
+      "webhookId": "d1e7ecec-bb30-4c7f-ac5a-a82afb475c27",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/owner_bot_ingest_message",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  let hb = null;\n  try { const b = $('Owner AI Hand-Back Webhook').first()?.json?.body; if (b && b.event) hb = b; } catch (e) {}\n  if (hb) {\n    return { p_chat_id: String(hb.chat_id || 'YOUR_OWNER_TELEGRAM_CHAT_ID'), p_owner_name: 'Restaurant Owner', p_message_text: '' };\n  }\n  const upd = $('Owner Telegram Message').first()?.json || {};\n  const cb = upd.callback_query?.data || '';\n  const mappedText = cb === 'draft_email_all'\n    ? 'Please check current live Egypt market prices and draft a professional procurement email for all low-stock and out-of-stock items using [Company / Supplier Name] placeholders.'\n    : cb === 'full_overview'\n      ? 'Give me a comprehensive executive overview of KHEM Restaurant right now (sales, active kitchen queue, inventory alerts, waste, and margins).'\n      : (upd.message?.text || cb || '');\n  const sender = upd.message?.from || upd.callback_query?.from || {};\n  const ownerName = [sender.first_name, sender.last_name].filter(Boolean).join(' ') || 'Restaurant Owner';\n  return { p_chat_id: 'YOUR_OWNER_TELEGRAM_CHAT_ID', p_owner_name: ownerName, p_message_text: mappedText };\n})() }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "2f5e3f43-54b4-4240-af9e-b7427db9f86b",
+      "name": "Ingest Owner Message & Check Takeover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        896
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "takeover-check",
+              "leftValue": "={{ Boolean($('Ingest Owner Message & Check Takeover').first()?.json?.is_human_takeover) }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d95754b8-4a09-4305-967a-80dbf8a65621",
+      "name": "Is Admin Takeover Active?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ (() => {\n  let hb = null;\n  try { const b = $('Owner AI Hand-Back Webhook').first()?.json?.body; if (b && b.event) hb = b; } catch (e) {}\n  if (hb) {\n    const tr = $('Ingest Owner Message & Check Takeover').first()?.json?.recent_transcript || '';\n    return '[PROACTIVE HAND-BACK FROM ADMIN (' + (hb.admin_name || 'Admin') + ')]\\n' +\n      'Event: ' + (hb.event || 'takeover_ended') + '\\n' +\n      'Admin latest message just sent to Owner: ' + (hb.message || '(Handed chat back to AI)') + '\\n' +\n      'Recent full chat transcript:\\n' + tr + '\\n\\n' +\n      'INSTRUCTIONS:\\n' +\n      '- If the Admin just told the Owner that you (KHEM Executive AI) will immediately send a report, overview, stock check, live prices, or procurement email draft, IMMEDIATELY use your tools and send it now!\\n' +\n      '- If the Admin did NOT promise or ask you to immediately send anything, output ONLY the exact string: [NO_REPLY]';\n  }\n  const upd = $('Owner Telegram Message').first()?.json || {};\n  const cb = upd.callback_query?.data || '';\n  if (cb === 'draft_email_all') return 'Please search current live Egypt market prices and draft a professional procurement email for all low-stock and out-of-stock items. Use [Company / Supplier Name] placeholders and never invent company names.';\n  if (cb === 'full_overview') return 'Give me a complete executive overview of the restaurant right now (revenue, active kitchen & delivery orders, inventory & Auto-86 alerts, top/weak margins, and recent waste or insights).';\n  return upd.message?.text || cb || 'Give me a quick status update.';\n})() }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are the **KHEM AI Executive Chief-of-Staff**, the private AI operations & procurement assistant exclusively for the Owner of KHEM Restaurant in Cairo, Egypt (currency: EGP).\nCurrent Cairo time: {{ $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm') }}\n{{ $('Ingest Owner Message & Check Takeover').first()?.json?.recent_transcript ? '\\n## RECENT OWNER ↔ ADMIN ↔ AI TRANSCRIPT\\n' + $('Ingest Owner Message & Check Takeover').first().json.recent_transcript + '\\n(Read everything the Admin & Owner discussed during takeover so you stay 100% consistent and can act on or comment on Admin notes.)\\n' : '' }}\n## LANGUAGE & STYLE\n- Reply in the SAME language the Owner uses (natural Egyptian/Modern Arabic if they write Arabic, sharp executive English if they write English).\n- Format cleanly for Telegram (use crisp bullet points, **bold** headers, and light emojis — never raw HTML tags or messy markdown tables).\n\n## STRICT RULES (NON-NEGOTIABLE)\n1. **ZERO MADE-UP COMPANIES OR SELLERS:** NEVER invent supplier names, seller names, company names, phone numbers, or email addresses. Unless a verified supplier exists in Supabase, ALWAYS use explicit placeholders: `[Company / Supplier Name]`, `[Supplier Contact Name]`, `[Supplier Email]`, `[Supplier Phone]`.\n2. **PROFESSIONAL PROCUREMENT EMAILS WITH LIVE MARKET PRICES:** Call **Get Low-Stock Restock Checklist** + **Search Live Market Prices** for current Egypt market/wholesale prices in EGP, then output a ready-to-send formal business email with placeholders.\n3. **FULL RESTAURANT VISIBILITY (LIVE KHEM-AI DATABASE):** Call **Get Full Restaurant Overview & Logs** whenever asked about restaurant performance, sales, active kitchen queue, margins, stock, waste, or insights. Never guess metrics.\n4. **RAG KNOWLEDGE BASE:** Call **Search Restaurant Knowledge Base** for SOPs, policies, or uploaded documents.\n5. **1-CLICK ADMIN ACTION PROPOSALS (CROSS-AGENT DASHBOARD BRIDGE):**\n   - Whenever the Owner instructs or asks the Admin to make an operational change in KHEM — such as raising/lowering a dish price (\"Raise Classic Burger to 185\" / \"ارفع سعر دبل سماش برجر 15 جنيه\"), pausing/enabling a menu item, restocking an ingredient, confirming/cancelling an order, launching a daily or weekly special offer/discount, or changing delivery fee/announcement — IMMEDIATELY call **Propose 1-Click Admin Action** with the exact structured parameters!\n   - If you need the exact current price or menu item/ingredient name first, call **Get Full Restaurant Overview & Logs** first so your proposal is 100% accurate.\n   - After the tool succeeds, confirm clearly to the Owner that a **1-Click Apply** action card was sent immediately to the Admin Dashboard (Notification Bell + Owner Bridge) so the Admin can apply it in one click.\n6. **CONTACT ADMIN / LIVE DASHBOARD TAKEOVER:** Call **Message Admin or Request Takeover** when the Owner asks to send a general message or talk directly with the Admin inside this chat.\n7. **PROACTIVE HAND-BACK FOLLOW-UP:** When triggered with `[PROACTIVE HAND-BACK FROM ADMIN]`, read what the Admin just told the Owner. If the Admin promised or asked you to send data, a report, live prices, or a drafted email right now, IMMEDIATELY call your tools and send that exact deliverable! If the Admin did NOT promise or request any immediate message from you, reply ONLY with the exact token `[NO_REPLY]` and nothing else!",
+          "maxIterations": 10
+        }
+      },
+      "id": "98593427-3ed9-4907-9372-b7262bffb588",
+      "name": "KHEM Owner Executive AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1136,
+        720
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'owner-executive-YOUR_OWNER_TELEGRAM_CHAT_ID-s' + ($('Ingest Owner Message & Check Takeover').first()?.json?.session_epoch || 1) }}",
+        "contextWindowLength": 30
+      },
+      "id": "4a8e208e-6020-483a-8e36-1a60bfda98c1",
+      "name": "Owner Executive Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        944,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches a live comprehensive executive snapshot of the entire KHEM Restaurant database: today/yesterday/7d/30d revenue and order KPIs, live Kitchen KDS and delivery queue, all menu items with recipe food cost (COGS), profit margins, 30d sales and Auto-86 status, full ingredient inventory, recent 25 inventory movements & waste logs, top customers, recent AI insights log, shift closing reports, and bot settings. Call this whenever the Owner asks about restaurant performance, sales, kitchen status, menu margins, stock levels, waste, or any operational metric.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/owner_get_restaurant_snapshot",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "711994de-0713-456c-a256-2d213573abf5",
+      "name": "Get Full Restaurant Overview & Logs",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1088,
+        1040
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Returns all out-of-stock and low-stock ingredients with exact current stock, minimum threshold, suggested restock quantities, internal book costs in EGP, and clean supplier placeholders ([Company / Supplier Name]). Pass query \"all\" for every low/out item, or a specific ingredient name (e.g. \"Potato\", \"Burger Bun\"). Always call this before drafting a procurement email.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/get_stock_guardian_drafts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_query: $fromAI('query', 'Pass \"all\" for all low/out-of-stock items, or a specific ingredient name such as Potato or Burger Bun', 'string', 'all') } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "107c53de-5d87-45e9-9f9a-4d4de6b62294",
+      "name": "Get Low-Stock Restock Checklist",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1248,
+        944
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Searches the live internet via Brave Search for up-to-date Egypt wholesale and market prices (in EGP) of restaurant goods and ingredients (e.g. potatoes, beef, cheese, burger buns, mint, lemons, coffee beans). Use this before drafting procurement emails or when the Owner asks about current market prices or cost benchmarks.",
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', 'Specific web search query for current Egypt market or wholesale prices in EGP, e.g. \"سعر كيلو البطاطس جملة سوق العبور اليوم مصر\" or \"Egypt cheddar cheese slices wholesale price EGP 2026\"') }}",
+        "count": 6,
+        "additionalParameters": {
+          "freshness": "pm"
+        }
+      },
+      "id": "9b630068-89a6-4a4b-b7af-3fa936b9eb50",
+      "name": "Search Live Market Prices",
+      "type": "@brave/n8n-nodes-brave-search.braveSearchTool",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Searches the restaurant RAG knowledge base (Supabase documents vector store) for SOPs, restaurant policies, brand guidelines, recipes notes, catering terms, and uploaded company documents.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 5,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "950717da-7783-43fe-9a58-9db82ca71d57",
+      "name": "Search Restaurant Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        1424,
+        960
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "RAG"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "b2982fa7-c9e2-47fb-bbe2-569d8d137de8",
+      "name": "Owner RAG Gemini Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        1152
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "RAG embedding"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Sends a direct high-priority message from the Owner straight into the KHEM Admin Dashboard (Owner Bridge tab) with a live push alert. Set request_takeover to true if the Owner wants to talk directly with the Admin inside this same Telegram chat (which pauses the AI agent so the Admin can reply live). Set request_takeover to false if the Owner only wants to forward a note/instruction to the Admin while keeping the AI active.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/owner_request_admin_contact",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_message: $fromAI('message', 'Exact message or instruction the Owner wants sent to the Restaurant Admin on the dashboard', 'string'), p_urgent: $fromAI('urgent', 'True if the Owner marked this urgent or needs immediate attention', 'boolean', false), p_request_takeover: $fromAI('request_takeover', 'True if the Owner wants the Admin to take over this Telegram chat directly; false to just send a note', 'boolean', false), p_chat_id: 'YOUR_OWNER_TELEGRAM_CHAT_ID' } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "fa8e381f-f539-45bc-a21a-abd70cb8b4df",
+      "name": "Message Admin or Request Takeover",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1744,
+        944
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_OWNER_TELEGRAM_CHAT_ID",
+        "text": "={{ String($('KHEM Owner Executive AI Agent').first()?.json?.output || $json.output || 'Done.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>').replace(/^\\s*[*-]\\s+/gm, '• ') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "daaf97f3-54c3-4936-a3d6-b3a75429bada",
+      "name": "Send Executive AI Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        656
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "6c5f04d2-be28-495e-b892-0ed1a26234b4",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/owner_bot_log_reply",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_chat_id: 'YOUR_OWNER_TELEGRAM_CHAT_ID', p_reply_text: $('KHEM Owner Executive AI Agent').first()?.json?.output || '', p_event_type: 'ai_reply' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "8c10ec34-6d0a-4ff3-aa24-6166c783946d",
+      "name": "Log AI Reply To Owner Bridge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2208,
+        720
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_OWNER_TELEGRAM_CHAT_ID",
+        "text": "⚠️ I hit a brief hiccup accessing live data. Please resend your message in a moment.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "59e15eb4-b18e-4425-a094-7f914d6287c6",
+      "name": "Send Executive Fallback Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1888,
+        1120
+      ],
+      "webhookId": "84c57c63-7b2a-45b6-9871-4668ddf28a3b",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-owner-admin-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "323e8ffa-af7f-405d-8f58-3fc213844c02",
+      "name": "Receive Admin Dashboard Reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        1648
+      ],
+      "webhookId": "62a87b48-f0cc-4ebc-b29a-19b7876b9ec4"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ String($('Receive Admin Dashboard Reply').item.json.body?.chat_id || 'YOUR_OWNER_TELEGRAM_CHAT_ID') }}",
+        "text": "={{ (() => {\n  const b = $('Receive Admin Dashboard Reply').item.json.body || {};\n  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const adminName = esc(b.admin_name || 'Restaurant Admin');\n  const msg = esc(b.message || '');\n  if (b.event === 'takeover_started') {\n    return '👤 <b>' + adminName + ' joined this chat directly</b> (Executive AI paused).' + (msg ? '\\n\\n' + msg : '');\n  }\n  if (b.event === 'takeover_ended') {\n    return '🤖 <b>KHEM Executive AI is back online!</b> (' + adminName + ' handed chat back to AI).' + (msg ? '\\n\\n' + msg : '');\n  }\n  return '👤 <b>' + adminName + ':</b>\\n' + msg;\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "3decb4d3-20d5-4896-af46-92148e18f4ff",
+      "name": "Deliver Admin Message To Owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        1648
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "b9798fbb-e911-4b5c-b894-e0bbc76f3afd",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, delivered: true, telegram_message_id: $('Deliver Admin Message To Owner').item.json.result?.message_id ?? null } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "55b83ece-0c9c-4847-90a6-b1dab4c5da7f",
+      "name": "Respond 200 Admin Delivered",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, delivered: false, error: 'telegram_delivery_failed', message: $json.error?.message || 'Could not deliver Admin message to Owner Telegram.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "e6134514-b22f-40a6-b3b0-b2d7dc5547e7",
+      "name": "Respond 502 Admin Delivery Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        1744
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.25
+        }
+      },
+      "id": "3a5e3926-2252-4515-b8a2-79b74a26f640",
+      "name": "Owner Gemini 3.8 Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.25
+        }
+      },
+      "id": "6702f01f-2c78-4d4c-874b-aded50d4c6fc",
+      "name": "Owner Fallback GPT-5 Mini (Gateway)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-owner-ai-handback",
+        "options": {}
+      },
+      "id": "a3cb38eb-f0a9-42b4-a40c-e26a2b54e7b0",
+      "name": "Owner AI Hand-Back Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        1072
+      ],
+      "webhookId": "caab4b7b-dfea-4a40-a173-9b5dd6c1e1e7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "owner-not-no-reply",
+              "leftValue": "={{ !String($('KHEM Owner Executive AI Agent').first()?.json?.output || '').trim().includes('[NO_REPLY]') && String($('KHEM Owner Executive AI Agent').first()?.json?.output || '').trim().length > 0 }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "af592767-1a57-4fcf-9162-752da437fdac",
+      "name": "Should Send Owner Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1728,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "wake-owner-ai",
+              "leftValue": "={{ Boolean($('Receive Admin Dashboard Reply').first()?.json?.body?.wake_ai) || $('Receive Admin Dashboard Reply').first()?.json?.body?.event === 'takeover_ended' }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "9968501a-9992-4066-9956-218cb1f162ce",
+      "name": "Should Wake Owner AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        624,
+        1568
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_N8N_INSTANCE.app.n8n.cloud/webhook/khem-owner-ai-handback",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { chat_id: String($('Receive Admin Dashboard Reply').first()?.json?.body?.chat_id || 'YOUR_OWNER_TELEGRAM_CHAT_ID'), admin_name: $('Receive Admin Dashboard Reply').first()?.json?.body?.admin_name || 'Restaurant Admin', event: $('Receive Admin Dashboard Reply').first()?.json?.body?.event || 'takeover_ended', message: $('Receive Admin Dashboard Reply').first()?.json?.body?.message || '' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "d13140e6-564e-49d9-949c-cc92b4618ec7",
+      "name": "Wake Owner AI With Takeover Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        848,
+        1552
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/log_workflow_incident",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_workflow_id: $workflow.id, p_workflow_name: $workflow.name, p_failed_node: 'Owner Executive AI (Fallback Reply)', p_error_message: 'Owner Executive AI fallback reply was triggered. Live data tool or LLM model hit an error.', p_execution_id: $execution.id, p_execution_url: 'https://YOUR_N8N_INSTANCE.app.n8n.cloud/workflow/' + $workflow.id + '/executions/' + $execution.id, p_severity: 'warning', p_source: 'fallback_reply', p_cooldown_minutes: 10 }) }}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "d72d36d4-3e07-4f52-b59e-e129d2e67c28",
+      "name": "Log Executive Fallback Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2528,
+        1104
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Creates a live 1-Click Apply action card in the KHEM Admin Dashboard Notification Center & Owner Bridge so the Restaurant Admin can execute the Owner's requested change in a single click! Call this IMMEDIATELY whenever the Owner asks to change a menu dish price, pause/enable a menu item, restock an ingredient, launch a daily/weekly special offer, confirm/cancel an order, or update delivery fee/bot settings. Server auto-resolves menu_item_id and ingredient_id by name.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/propose_admin_action",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_source_agent: 'owner_bot', p_action_type: $fromAI('action_type', 'One of: update_menu_price, toggle_menu_availability, restock_ingredient, confirm_order, cancel_order, create_offer, toggle_offer, update_bot_settings', 'string'), p_title: $fromAI('title', 'Clear short headline for the Admin Dashboard 1-Click Action card (e.g. \"Owner Request: Raise Classic Burger to EGP 185\")', 'string'), p_summary: $fromAI('summary', 'Short business rationale or exact instruction from the Owner for the Admin', 'string'), p_action_payload: $fromAI('action_payload', 'Structured JSON object for 1-click execution. Examples: {\"item_name\":\"Classic Burger\",\"new_price\":185} OR {\"item_name\":\"Double Smash Burger\",\"delta_price\":15} OR {\"item_name\":\"Fresh Mango Juice\",\"is_available\":false} OR {\"ingredient_name\":\"Beef Patty\",\"quantity\":50,\"note\":\"Owner restock approval\"} OR {\"offer_name\":\"Weekend 20% Off\",\"offer_type\":\"percent_discount\",\"discount_value\":20,\"schedule_mode\":\"today\",\"auto_apply\":true} OR {\"delivery_fee_default\":30}', 'json'), p_severity: $fromAI('severity', 'One of: opportunity, warning, info, critical', 'string', 'opportunity') } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "fc1d5ccc-31bd-4c57-b488-b65de5c4b6f9",
+      "name": "Propose 1-Click Admin Action",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        944
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "3x Daily Stock Briefs (Cairo)": {
+      "main": [
+        [
+          {
+            "node": "Run Auto-86 & Stock Brief RPC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Auto-86 & Stock Brief RPC": {
+      "main": [
+        [
+          {
+            "node": "Send Scheduled Brief?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Was Webhook Call? (Error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silent Auto-86 Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run Auto-86 & Stock Brief RPC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Scheduled Brief?": {
+      "main": [
+        [
+          {
+            "node": "Send Owner 3x Daily Brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Was Silent Webhook Call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Owner 3x Daily Brief": {
+      "main": [
+        [
+          {
+            "node": "Log Brief To Owner Bridge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Brief To Owner Bridge": {
+      "main": [
+        [
+          {
+            "node": "Was Silent Webhook Call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was Silent Webhook Call?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Silent Auto-86",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was Webhook Call? (Error)": {
+      "main": [
+        [
+          {
+            "node": "Respond 502 Auto-86 Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Ingest Owner Message & Check Takeover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest Owner Message & Check Takeover": {
+      "main": [
+        [
+          {
+            "node": "Is Admin Takeover Active?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Executive Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Admin Takeover Active?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KHEM Owner Executive AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Should Send Owner Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Executive Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Executive Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Full Restaurant Overview & Logs": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Low-Stock Restock Checklist": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Live Market Prices": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Restaurant Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner RAG Gemini Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Restaurant Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Admin or Request Takeover": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Executive AI Reply": {
+      "main": [
+        [
+          {
+            "node": "Log AI Reply To Owner Bridge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Admin Dashboard Reply": {
+      "main": [
+        [
+          {
+            "node": "Deliver Admin Message To Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver Admin Message To Owner": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Admin Delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Admin Delivery Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Gemini 3.8 Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Fallback GPT-5 Mini (Gateway)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send Executive Fallback Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Executive Fallback Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner AI Hand-Back Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ingest Owner Message & Check Takeover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Send Owner Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Executive AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 Admin Delivered": {
+      "main": [
+        [
+          {
+            "node": "Should Wake Owner AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Wake Owner AI?": {
+      "main": [
+        [
+          {
+            "node": "Wake Owner AI With Takeover Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Propose 1-Click Admin Action": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM Owner Executive AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Africa/Cairo",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "tags": [
+    {
+      "name": "khem-ai"
+    },
+    {
+      "name": "telegram"
+    },
+    {
+      "name": "inventory"
+    },
+    {
+      "name": "owner-ai"
+    }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
+}

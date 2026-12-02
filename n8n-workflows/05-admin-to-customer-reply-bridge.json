@@ -1,0 +1,219 @@
+{
+  "name": "Deliver Admin Reply to Customer Telegram (KHEM AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-customer-admin-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3f233dd5-60ba-4371-9c11-237e66abe86e",
+      "name": "Receive Admin Customer Reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        16,
+        96
+      ],
+      "webhookId": "0a14b626-055a-4584-a0f2-2202b3bc3d8c"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ String($('Receive Admin Customer Reply').first().json.body?.chat_id || '') }}",
+        "text": "={{ (() => {\n  const b = $('Receive Admin Customer Reply').first().json.body || {};\n  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const adminName = esc(b.admin_name || 'KHEM Manager');\n  const msg = esc(b.message || '');\n  if (b.event === 'takeover_started') {\n    return '👋 <b>' + adminName + ' from KHEM Restaurant joined this chat</b> to assist you directly!' + (msg ? '\\n\\n' + msg : '');\n  }\n  if (b.event === 'takeover_ended') {\n    return (msg ? '💬 <b>' + adminName + ':</b>\\n' + msg + '\\n\\n' : '') + '🤖 <b>KHEM AI Assistant is back online</b> to help you anytime!';\n  }\n  return '💬 <b>' + adminName + ' (KHEM Team):</b>\\n' + msg;\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "79d7bff7-2a77-479f-bb41-63e6109f5d84",
+      "name": "Send Admin Reply to Customer Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        96
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "0de5b923-8df9-4c40-bf12-311df31fb43b",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, delivered: true, telegram_message_id: $('Send Admin Reply to Customer Telegram').first()?.json?.result?.message_id ?? null } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ccb345b7-2a39-4706-b9e8-21c2c31f13a3",
+      "name": "Respond 200 Delivered",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, delivered: false, error: 'telegram_delivery_failed', message: $json.error?.message || 'Could not deliver Admin reply to customer Telegram chat.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "b7e77d81-222e-4ca3-bc23-79807f98486c",
+      "name": "Respond 502 Delivery Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "wake-cust-ai",
+              "leftValue": "={{ Boolean($('Receive Admin Customer Reply').first()?.json?.body?.wake_ai) || $('Receive Admin Customer Reply').first()?.json?.body?.event === 'takeover_ended' }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "da1f908a-f341-44cd-97fe-133a9394a8cd",
+      "name": "Should Wake Customer AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_N8N_INSTANCE.app.n8n.cloud/webhook/khem-customer-ai-handback",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { chat_id: String($('Receive Admin Customer Reply').first()?.json?.body?.chat_id || ''), admin_name: $('Receive Admin Customer Reply').first()?.json?.body?.admin_name || 'KHEM Manager', event: $('Receive Admin Customer Reply').first()?.json?.body?.event || 'takeover_ended', message: $('Receive Admin Customer Reply').first()?.json?.body?.message || '' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "3779feb5-a8cc-47a0-b3ea-a22b72e15ea9",
+      "name": "Wake Customer AI With Takeover Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        -16
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Receive Admin Customer Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Reply to Customer Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Admin Reply to Customer Telegram": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Delivery Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 Delivered": {
+      "main": [
+        [
+          {
+            "node": "Should Wake Customer AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Wake Customer AI?": {
+      "main": [
+        [
+          {
+            "node": "Wake Customer AI With Takeover Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID",
+    "binaryMode": "separate"
+  },
+  "tags": [
+    {
+      "name": "khem-ai"
+    },
+    {
+      "name": "telegram"
+    },
+    {
+      "name": "customer-bot"
+    },
+    {
+      "name": "takeover"
+    }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
+}

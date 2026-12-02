@@ -1,0 +1,367 @@
+{
+  "name": "Notify Customer on Telegram Order Dispatch (KHEM AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-order-dispatch",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "708c1faa-dc88-4c67-a37d-a460f527f1ba",
+      "name": "Receive Dispatch Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "1f30228b-1521-4bf5-ad0e-cbc2314509e1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "valid-uuid",
+              "leftValue": "={{ /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String($('Receive Dispatch Webhook').item.json.body?.order_id ?? '').trim()) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6265b25c-5f7a-4d15-915b-02b2bba740d5",
+      "name": "Has Valid Order ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_get_dispatch_payload",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_order_id: String($('Receive Dispatch Webhook').item.json.body.order_id).trim(), p_force: Boolean($('Receive Dispatch Webhook').item.json.body.force) } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "75034ccc-21a0-411f-939d-715e664fdddd",
+      "name": "Load Dispatch Order Payload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        288
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "should-notify",
+              "leftValue": "={{ Boolean($('Load Dispatch Order Payload').item.json.should_notify) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "89d778f3-fb15-42a9-86d6-4f367dd91054",
+      "name": "Should Notify Customer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ String($('Load Dispatch Order Payload').item.json.telegram_chat_id) }}",
+        "text": "={{ (() => {\n  // Format a clean bilingual (EN/AR) rider dispatch update with HTML escaping\n  const d = $('Load Dispatch Order Payload').item.json;\n  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const orderNum = esc(d.order_number);\n  const name = esc(d.customer_name || 'Valued Customer');\n  const restaurant = esc(d.restaurant_name || 'KHEM AI Restaurant');\n  const address = esc(d.delivery_address || 'Your delivery address');\n  const total = Number(d.total_egp || 0).toFixed(0);\n  const items = esc(d.items_summary || '');\n\n  const lines = [\n    `🛵 <b>Your Order #${orderNum} is Out for Delivery!</b>`,\n    '',\n    `Hi ${name}! Great news — your order has just left <b>${restaurant}</b> with our delivery rider and is on its way to you now.`,\n  ];\n  if (items) {\n    lines.push('', '📦 <b>Order Summary:</b>', items);\n  }\n  lines.push(\n    '',\n    `📍 <b>Delivering to:</b> ${address}`,\n    `💰 <b>Total:</b> EGP ${total}`,\n    '',\n    '───────────────',\n    `🛵 <b>طلبك رقم #${orderNum} خرج مع المندوب وفي الطريق إليك!</b>`,\n    `أهلاً ${name}، طلبك طلع من المطعم دلوقتي مع المندوب وهيكون عندك قريباً جداً. بالهنا والشفا! 🍽️`\n  );\n  return lines.join('\\n');\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "f6c7ca16-4c59-4830-a4bd-a1890521a22a",
+      "name": "Send Rider Dispatch Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1184,
+        112
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "5fbb93ed-6865-450c-8ef2-08241f04d387",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_record_dispatch_notification",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_order_id: $('Load Dispatch Order Payload').item.json.order_id, p_telegram_chat_id: String($('Load Dispatch Order Payload').item.json.telegram_chat_id), p_customer_name: $('Load Dispatch Order Payload').item.json.customer_name || 'Telegram Guest', p_message_text: $('Send Rider Dispatch Telegram').item.json.result?.text || ('Order #' + $('Load Dispatch Order Payload').item.json.order_number + ' is out for delivery!') } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "1342dba4-c282-4af4-aad2-3e9c774c996c",
+      "name": "Record Dispatch Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1408,
+        64
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, notified: true, reason: 'sent', order_id: $('Load Dispatch Order Payload').item.json.order_id, order_number: $('Load Dispatch Order Payload').item.json.order_number, telegram_chat_id: String($('Load Dispatch Order Payload').item.json.telegram_chat_id), telegram_message_id: $('Send Rider Dispatch Telegram').item.json.result?.message_id ?? null } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1c65ffad-70d0-485d-9b1c-20fb3a2854ae",
+      "name": "Respond 200 Notified",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1632,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, notified: false, reason: $('Load Dispatch Order Payload').item.json.reason ?? 'skipped', order_id: $('Load Dispatch Order Payload').item.json.order_id ?? null, order_number: $('Load Dispatch Order Payload').item.json.order_number ?? null } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7aa57654-67a7-4b66-8f0b-44e53c92b988",
+      "name": "Respond 200 Skipped",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1184,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, notified: false, error: \"validation_error\", message: \"Missing or invalid order_id (UUID expected).\" } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "d58815ed-f145-45bf-9d69-45d3c0b74744",
+      "name": "Respond 400 Invalid Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, notified: false, error: 'upstream_error', message: $json.error?.message || 'Could not deliver Telegram dispatch notification.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "150a107b-83f4-4a86-963d-fdf4a9b20b81",
+      "name": "Respond 502 Upstream Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Receive Dispatch Webhook": {
+      "main": [
+        [
+          {
+            "node": "Has Valid Order ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid Order ID?": {
+      "main": [
+        [
+          {
+            "node": "Load Dispatch Order Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Dispatch Order Payload": {
+      "main": [
+        [
+          {
+            "node": "Should Notify Customer?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Upstream Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Notify Customer?": {
+      "main": [
+        [
+          {
+            "node": "Send Rider Dispatch Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Rider Dispatch Telegram": {
+      "main": [
+        [
+          {
+            "node": "Record Dispatch Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Upstream Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Dispatch Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "tags": [
+    {
+      "name": "khem-ai"
+    },
+    {
+      "name": "telegram"
+    },
+    {
+      "name": "orders"
+    }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
+}

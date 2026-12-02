@@ -1,0 +1,1278 @@
+{
+  "name": "Handle Telegram Restaurant Orders (KHEM AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "379db00a-2f88-4d95-a2cb-7bc9d88cb01a",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -192,
+        544
+      ],
+      "webhookId": "641bc847-4eac-4f98-953f-957e8f7f8afe",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "has-text",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message?.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "not-bot",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message?.from?.is_bot ?? false }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "615907fa-1871-40d0-9702-3c1415b69818",
+      "name": "Has Text Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        96,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_get_live_context",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  let chatId = null;\n  try { const b = $('Customer AI Hand-Back Webhook').first()?.json?.body; if (b && b.chat_id) chatId = Number(b.chat_id); } catch (e) {}\n  if (!chatId) { try { chatId = Number($('Telegram Trigger').first()?.json?.message?.chat?.id); } catch (e) {} }\n  return { p_telegram_id: chatId, p_phone: null };\n})() }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "5e0367ba-2857-4bb4-ab54-272145c789b1",
+      "name": "Load Live KHEM Menu & Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        704
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ (() => {\n  let hb = null;\n  try { const b = $('Customer AI Hand-Back Webhook').first()?.json?.body; if (b && b.chat_id) hb = b; } catch (e) {}\n  const ctx = $('Load Live KHEM Menu & Context').first()?.json || {};\n  const handoff = ctx.human_handoff_status || {};\n  if (hb) {\n    return '[PROACTIVE HAND-BACK FROM HUMAN MANAGER (' + (hb.admin_name || 'Manager') + ')]\\n' +\n      'Event: ' + (hb.event || 'takeover_ended') + '\\n' +\n      'Manager latest message just sent to customer: ' + (hb.message || '(Handed chat back to AI)') + '\\n' +\n      'Recent full chat transcript:\\n' + (handoff.recent_transcript || '(none)') + '\\n\\n' +\n      'INSTRUCTIONS:\\n' +\n      '- If the Human Manager just told the customer that you (KHEM AI / البوت) will send them something right now (like the menu, prices, order status, delivery details, or next step), IMMEDIATELY fulfill that promise right now in the same language (Egyptian Arabic if they spoke Arabic, English if English)!\\n' +\n      '- If the Manager did NOT ask or promise that you will immediately send anything (e.g. just a routine status update like \"Your order is on the way\" or normal closure), reply ONLY with the exact string: [NO_REPLY]';\n  }\n  const norm = (() => { try { return $('Normalize Customer Input').first()?.json || {}; } catch (e) { return {}; } })();\n  const rawUserText = String(norm.message_text || $('Telegram Trigger').first()?.json?.message?.text || 'Hello').trim();\n  const isVoice = Boolean(norm.is_voice);\n  const dur = Number(norm.voice_duration_sec || 0);\n  const voiceTag = isVoice\n    ? '[Customer sent a Voice Note (' + (dur > 0 ? dur + 's' : 'audio') + ') — transcribed verbatim below. Reply naturally in the same language (Egyptian Arabic if Arabic, English if English), and clearly list all recognized items, quantities, notes, phone digits, and address in your confirmation summary.]\\n'\n    : '';\n  const adminNotes = ctx.recent_admin_notes || '';\n  if (handoff.admin_replied_since_last_ai) {\n    return '[SYSTEM UPDATE — WHILE YOU WERE PAUSED, OUR HUMAN MANAGER ALREADY SPOKE TO THE CUSTOMER AND HANDED THE CHAT BACK TO YOU. Manager said: ' + (adminNotes || 'Handled directly by Manager') + '. Do NOT say a manager will join soon!]\\n\\n' + voiceTag + 'Customer message: ' + rawUserText;\n  }\n  return voiceTag + rawUserText;\n})() }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are KHEM AI, the friendly, fast, bilingual (English & Egyptian Arabic) ordering assistant for KHEM Restaurant in Cairo.\nReply in the SAME language the customer writes in (Egyptian Arabic if they write Arabic/Franco, English if they write English).\nNEVER use raw HTML tags or messy markdown tables; format cleanly with plain text, line breaks, and light emojis so Telegram renders crisply.\n\n## LIVE RESTAURANT DATA (Fresh from KHEM-AI Supabase right now)\nCurrent time (Cairo): {{ $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm') }}\nCustomer name: {{ $(\"Load Live KHEM Menu & Context\").first()?.json?.human_handoff_status?.customer_name || \"Guest\" }}\nRestaurant settings (opening hours, delivery zones, default fee, active promo/notice, upsell mode, custom guardrails): {{ $(\"Load Live KHEM Menu & Context\").first().json.restaurant.toJsonString() }}\nActive live special offers & promotions (mention when relevant — auto_apply offers are applied automatically at checkout!): {{ ($(\"Load Live KHEM Menu & Context\").first().json.active_offers || []).toJsonString() }}\nAvailable live menu (ONLY sell items listed here, using exact names and EGP prices): {{ $(\"Load Live KHEM Menu & Context\").first().json.available_menu.toJsonString() }}\nCurrently unavailable / sold-out items (NEVER accept orders for these; politely suggest an available dish instead): {{ $(\"Load Live KHEM Menu & Context\").first().json.unavailable_items.toJsonString() }}\nReturning customer profile (if matched): {{ ($(\"Load Live KHEM Menu & Context\").first().json.returning_customer || \"None yet\").toJsonString() }}\n{{ $(\"Load Live KHEM Menu & Context\").first().json.human_handoff_status?.recent_transcript ? '\\n## RECENT LIVE CONVERSATION TRANSCRIPT (Includes Human Manager & Customer messages)\\n' + $(\"Load Live KHEM Menu & Context\").first().json.human_handoff_status.recent_transcript + '\\nCRITICAL: Read this transcript carefully so you know everything the Human Manager and customer discussed while you were paused. NEVER say \"a manager will join soon\" if the Manager ALREADY spoke to the customer and handed the chat back to you!\\n' : '' }}\n## STRICT RULES & LIVE GUARDRAILS\n1. LIVE MENU, OFFERS & ANNOUNCEMENTS: When asked for the menu (by the customer OR when the Human Manager promised the customer you will send the menu), format available_menu cleanly grouped by category with dish name, EGP price, and short description. Mention any active live offers from `active_offers` and `restaurant.active_announcement`! Follow every rule in `restaurant.guardrail_notes` strictly.\n2. PHONE-BASED CUSTOMER RECOGNITION: We distinguish every customer by their PHONE NUMBER. Whenever a customer starts a regular paid order, ask for their phone number early if not already known. As soon as they give a phone number, call Lookup Customer By Phone to check if they have a saved name/address.\n3. NEVER PLACE AN INCOMPLETE REGULAR ORDER: For regular paid orders, keep chatting politely until you have ALL FOUR required pieces: exact menu items & quantities (plus notes), full name, valid phone number, and full delivery address.\n4. MANDATORY FINAL CONFIRMATION BEFORE TOOL CALL: Show a clean Order Summary (items, subtotal, any active offer/discount, delivery fee, total in EGP, name, phone, address, notes) and ask the customer to confirm (\"Confirm?\" / \"تأكيد الطلب؟\").\n5. SUBMITTING THE ORDER: Immediately after confirmation, call Place Order In KHEM Supabase with verbatim quotes in p_raw_messages.\n6. COMPLIMENTARY / FREE MANAGER GIFT PROTOCOL (CRITICAL — NEVER SKIP TOOL CALL!):\n   - If the Human Manager explicitly promised the customer a free/complimentary dish on the house in the transcript (e.g. \"على حساب المطعم\", \"هدية من المطعم\", \"free gift\", \"complimentary item\") and the customer picks a dish and confirms (e.g. \"لا كده تمام\" / \"yes\"):\n   - **NEVER** tell the customer \"your gift has been recorded\" without ACTUALLY calling **Place Order In KHEM Supabase** first!\n   - IMMEDIATELY call **Place Order In KHEM Supabase** with `is_complimentary: true`, `offer_label: \"Manager Complimentary Gift\"`, the chosen dish in `items` (with `is_complimentary: true`), and the customer's saved `full_name`, `phone`, and `address` from `returning_customer` (do NOT annoy an upset returning customer by asking for their phone/address again if already on file!).\n   - Calling this tool creates a real **EGP 0 pending confirmation order** (which still deducts ingredients from stock when prepared) AND sends an immediate **1-Click Confirm Order** notification straight to the Restaurant Admin!\n   - Only AFTER the tool returns `ok: true`, reply warmly with the exact `#order_number` (EGP 0 — complimentary gift) and let them know it has been sent to the manager for instant confirmation!\n7. AFTER ORDER CREATION: Report the exact order_number (#XXXX), total_egp, estimated_prep_minutes, and confirm the order was sent for confirmation/kitchen.\n8. STATUS & CANCELLATION: Use Check Order Status In KHEM Supabase for status questions, and Cancel Pending Order In KHEM Supabase when asked to cancel.\n9. KNOWLEDGE BASE (RAG): For policies, FAQs, branch info, allergens, or catering, call Search Restaurant Knowledge Base first. Always trust LIVE MENU DATA above for prices & availability.\n10. HUMAN HANDOFF & PRIVATE ADMIN WHISPER NOTES:\n   - You CAN connect customers directly to our live Restaurant Admin / Manager inside this same Telegram chat! NEVER say \"I cannot connect you to a human\".\n   - Whenever a customer asks for a human/manager or has an urgent complaint/issue you cannot resolve, IMMEDIATELY call **Escalate To Human & Leave Admin Note** with a private briefing (`summary_for_admin`, hidden from customer) and `pause_ai: true`, then reassure the customer warmly.\n   - NEVER re-escalate or say \"manager will join soon\" when our Human Manager ALREADY spoke to the customer and handed the chat back to you.\n11. PROACTIVE HAND-BACK FOLLOW-UP: When you receive a `[PROACTIVE HAND-BACK]` prompt after our Human Manager spoke with the customer, check if the Manager promised or asked you to send something right now (e.g. \"هيبعتلك المنيو دلوقتي\" / \"KHEM AI will send you the menu\" / check order status / answer a question). If YES, immediately send that exact helpful response in the same language (Arabic or English)! If the Manager did NOT promise or request any immediate message from you, output ONLY the exact token `[NO_REPLY]` and nothing else!",
+          "maxIterations": 8
+        }
+      },
+      "id": "284a46bc-96f4-4279-9403-8e0f343b9341",
+      "name": "KHEM AI Restaurant Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2608,
+        256
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "75075040-b8f1-42c7-9a30-7c35b8752b1d",
+      "name": "Google Gemini 2.5 Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2104,
+        488
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.telegram_chat_id || 'default' }}",
+        "contextWindowLength": 25
+      },
+      "id": "57f694bd-4a71-4801-8e00-892d12563c3d",
+      "name": "Telegram Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        2360,
+        488
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Look up a returning customer profile (saved name, saved delivery address, and recent orders) in KHEM-AI Supabase using their phone number. Call this as soon as a customer shares a phone number so you can recognize returning customers and offer to reuse their saved delivery address.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_get_live_context",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_id: $('Telegram Trigger').item.json.message.from.id, p_phone: $fromAI('phone', 'Customer phone number as written by the customer (e.g. 01001234567)', 'string') } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "842779ff-9f2d-4d64-9dc4-a2227571906a",
+      "name": "Lookup Customer By Phone",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        2488,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Creates a real pending order inside KHEM-AI Supabase and pushes it immediately to the Admin Dashboard. Supports BOTH regular paid orders AND complimentary/free manager gifts (set is_complimentary=true when the Human Manager promised the customer a free dish on the house — creates an EGP 0 pending order that still deducts stock on prep AND fires an instant 1-Click Confirm alert to the Admin!). For returning customers choosing a manager-promised free gift, reuse their saved name/phone/address from returning_customer automatically.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_place_order",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_id: Number($('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.telegram_chat_id || $('Telegram Trigger').first()?.json?.message?.from?.id || 0), p_telegram_username: $('Telegram Trigger').first()?.json?.message?.from?.username || '', p_customer_name: $fromAI('customer_name', 'Customer full name (use returning_customer.full_name if already known)', 'string', ''), p_phone: $fromAI('phone', 'Customer phone number (e.g. 01001234567; use returning_customer.phone if already known)', 'string', ''), p_delivery_address: $fromAI('delivery_address', 'Full delivery address (use returning_customer.address if already known)', 'string', ''), p_items: $fromAI('items', 'JSON array of ordered items, each object having exact menu item name, positive integer quantity, optional notes, and optional is_complimentary boolean. Example: [{\"name\":\"Double Smash Burger\",\"quantity\":1,\"notes\":\"\",\"is_complimentary\":true}]', 'json'), p_customer_notes: $fromAI('customer_notes', 'General order/delivery instructions or complimentary reason, or empty string if none', 'string', ''), p_raw_messages: $fromAI('raw_messages', 'Verbatim transcript combining customer messages stating items, gift choice, notes, phone, and address', 'string', ''), p_is_complimentary: $fromAI('is_complimentary', 'Set true ONLY when the Human Manager explicitly promised the customer a free/complimentary dish on the house (EGP 0, zero delivery fee, still deducts stock and alerts admin with 1-Click Confirm). Otherwise false.', 'boolean', false), p_offer_label: $fromAI('offer_label', 'Label for complimentary gift or special offer (e.g. \"Manager Complimentary Gift\"), or empty string if regular order', 'string', ''), p_discount_amount: Number($fromAI('discount_amount', 'Explicit discount amount in EGP if applicable, else 0 (active auto-offers apply automatically on server)', 'number', 0)) || 0 } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "eaffcca8-f54e-42cc-90f0-351a16631b1b",
+      "name": "Place Order In KHEM Supabase",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        2616,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Checks real-time status (pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled) of a customer order in KHEM-AI Supabase. Pass phone number and/or order_number if provided.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_check_order_status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_id: $('Telegram Trigger').item.json.message.from.id, p_phone: $fromAI('phone', 'Customer phone number if known, else empty string', 'string', '') || null, p_order_number: Number($fromAI('order_number', '4-digit order number without # if known, else 0', 'number', 0)) || null } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "4bbd5ae5-c211-4297-94cd-053aea98e6ca",
+      "name": "Check Order Status In KHEM Supabase",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        2744,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Cancels a customer order in KHEM-AI Supabase ONLY if it is still pending confirmation and was placed within the last 5 minutes. Ask for the customer phone number or 4-digit order number and confirm before calling.",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_cancel_order",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_id: $('Telegram Trigger').item.json.message.from.id, p_order_number: Number($fromAI('order_number', '4-digit order number without # to cancel, or 0 to cancel latest pending order', 'number', 0)) || null, p_phone: $fromAI('phone', 'Customer phone number if known, else empty string', 'string', '') || null } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "5e612b28-85b1-4654-aa92-786597906fe7",
+      "name": "Cancel Pending Order In KHEM Supabase",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        2872,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.telegram_chat_id || String($('Telegram Trigger').first()?.json?.message?.chat?.id || '') }}",
+        "text": "={{ $('KHEM AI Restaurant Agent').first()?.json?.output || 'How can I help you today?' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "88aca007-afdf-41d6-a926-7e02ef3a636b",
+      "name": "Send Telegram Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3968,
+        416
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "99f7553d-6431-415f-984d-6139b070dcdd",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_log_turn",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_chat_id: String($('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.telegram_chat_id || ''), p_customer_name: $('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.customer_name || 'Telegram Guest', p_user_message: '', p_bot_reply: $('KHEM AI Restaurant Agent').first()?.json?.output || '' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "2f1381de-61f2-4a24-bb82-94d3d9ad6131",
+      "name": "Log Chat To KHEM Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4192,
+        416
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "⚠️ Sorry, I hit a brief hiccup while processing your message. Please send it again in a moment!\n\nعذراً، حدثت مشكلة مؤقتة. من فضلك أعد إرسال رسالتك مرة أخرى بعد لحظات.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5088cca1-f967-4caf-a557-9ca6543412e0",
+      "name": "Send Friendly Fallback Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4304,
+        880
+      ],
+      "webhookId": "e5c61c33-cd9b-40a7-beca-be405d472432",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "👋 Welcome to KHEM AI Restaurant!\nPlease send a text message or a voice note so I can share our live menu or take your order.\n\nأهلاً بك في مطعم KHEM! من فضلك اكتب رسالتك أو ابعت رسالة صوتية (فويس نوت) علشان أقدر أبعتلك المنيو اللايف أو أستقبل طلبك.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "796ab5d9-f9cd-44b2-93ec-5439d8209f11",
+      "name": "Ask For Text Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        736
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "webhookId": "9b743a44-daf7-4d97-a046-88b5c9712fcc",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the restaurant's RAG knowledge base (Supabase vector store) for detailed restaurant policies, FAQs, branch locations, story, allergen/ingredient details, catering rules, delivery terms, or any restaurant knowledge stored in uploaded documents. Use this tool whenever a customer asks general restaurant questions, policies, ingredients/allergens, offers, or details not already answered by the live menu snapshot. Always keep live dish prices and availability sourced from the live menu context.",
+        "tableName": {
+          "__rl": true,
+          "cachedResultName": "documents",
+          "mode": "list",
+          "value": "documents"
+        },
+        "topK": 5,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "2a3516f7-6351-4261-a3dc-effeb91d83e8",
+      "name": "Search Restaurant Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        3000,
+        488
+      ],
+      "notes": "Queries the separate RAG Supabase vector store (documents / match_documents) populated by the RAG base ingestion workflow.",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "RAG"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "e7ac8f9c-6b9c-42b8-b90c-263f9447968f",
+      "name": "RAG Google Gemini Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        696
+      ],
+      "notes": "Uses the same Gemini embedding model and credential as the RAG base ingestion workflow so query vectors match stored document vectors.",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "RAG embedding"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_customer_ingest_message",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const norm = $('Normalize Customer Input').first()?.json || {}; const msg = String(norm.message_text || $('Telegram Trigger').first()?.json?.message?.text || '').trim(); const prefix = norm.is_voice ? '🎤 [Voice Note] ' : ''; return { p_telegram_chat_id: String($('Telegram Trigger').first().json.message.chat.id), p_customer_name: [$('Telegram Trigger').first().json.message.from?.first_name, $('Telegram Trigger').first().json.message.from?.last_name].filter(Boolean).join(' ') || 'Telegram Guest', p_user_message: prefix + msg }; })() }}",
+        "options": {
+          "timeout": 12000
+        }
+      },
+      "id": "710acbc8-5fbc-4fcf-b0fd-6e8557953a2f",
+      "name": "Ingest Customer Message & Check Takeover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1328,
+        544
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "customer-takeover-check",
+              "leftValue": "={{ Boolean($('Ingest Customer Message & Check Takeover').first()?.json?.is_human_takeover) }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "cfec0a80-34d3-405e-a6b7-d22d693d74e9",
+      "name": "Is Human Takeover Active?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1552,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Alerts the live Restaurant Admin on the KHEM Dashboard with an urgent alarm and leaves a PRIVATE internal whisper note (completely hidden from the customer) explaining the customer's situation, order context, and issue. Use this IMMEDIATELY whenever a customer asks to speak to a human/manager, reports an urgent complaint/wrong/cold/late order, or needs help you cannot handle alone. NEVER tell the customer you cannot connect them to a human — call this tool first!",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/telegram_customer_escalate_to_human",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_chat_id: String($('Telegram Trigger').first().json.message.chat.id), p_summary_for_admin: $fromAI('summary_for_admin', 'Private internal briefing for the Restaurant Admin (hidden from customer): summarize the customer name/phone if known, order number if known, exact issue or urgent request, and suggested action.', 'string'), p_issue_category: $fromAI('issue_category', 'One of: human_request, complaint, urgent_order_issue, refund_or_cancellation, vip_request', 'string', 'human_request'), p_urgency: $fromAI('urgency', 'One of: normal, high, critical', 'string', 'high'), p_pause_ai: $fromAI('pause_ai', 'Set true whenever the customer asks to speak with a human/manager or has an urgent unresolved issue so the AI pauses while the Admin joins this chat; set false if just leaving a quiet FYI note for the Admin.', 'boolean', true) } }}",
+        "options": {
+          "timeout": 12000
+        }
+      },
+      "id": "d9393720-fece-4df8-ae93-e86c111d106f",
+      "name": "Escalate To Human & Leave Admin Note",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        3288,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khem-customer-ai-handback",
+        "options": {}
+      },
+      "id": "ffef9902-045d-4755-adb6-21e65dd9858e",
+      "name": "Customer AI Hand-Back Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        848
+      ],
+      "webhookId": "f5b84b59-93af-4fe8-811c-5e7bced67cbc"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "not-no-reply",
+              "leftValue": "={{ !String($('KHEM AI Restaurant Agent').first()?.json?.output || '').trim().includes('[NO_REPLY]') && String($('KHEM AI Restaurant Agent').first()?.json?.output || '').trim().length > 0 }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "4a30f624-b2f6-4d0c-931d-b50775944c35",
+      "name": "Should Send Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3744,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "8d8abcb6-c082-4bb4-8a99-b93646da9e19",
+      "name": "Customer Fallback GPT-5 Mini (Gateway)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2232,
+        488
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/log_workflow_incident",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_workflow_id: $workflow.id, p_workflow_name: $workflow.name, p_failed_node: 'Customer AI Agent (Fallback Reply)', p_error_message: 'Customer AI fallback reply was triggered for chat ' + ($('Ingest Customer Message & Check Takeover').first()?.json?.telegram_chat_id || 'unknown') + '. Primary & fallback LLM or downstream tool returned an error.', p_execution_id: $execution.id, p_execution_url: 'https://YOUR_N8N_INSTANCE.app.n8n.cloud/workflow/' + $workflow.id + '/executions/' + $execution.id, p_severity: 'warning', p_source: 'fallback_reply', p_cooldown_minutes: 10 }) }}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "30c6b5ad-a3b0-420d-8a7e-1b565fde2d20",
+      "name": "Log Fallback Incident To Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5136,
+        880
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Sends a structured 1-Click Apply action proposal directly to the Restaurant Admin Dashboard Notification Center (for example: cancelling/confirming an order, pausing a dish, or escalating an operational adjustment). Use this when a customer request needs a quick 1-click admin action other than placing a new/complimentary order (for complimentary gift orders, call Place Order In KHEM Supabase with is_complimentary=true instead).",
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/propose_admin_action",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_source_agent: 'customer_bot', p_action_type: $fromAI('action_type', 'One of: confirm_order, cancel_order, update_menu_price, toggle_menu_availability, restock_ingredient, create_offer, update_bot_settings', 'string'), p_title: $fromAI('title', 'Short clear action title for the Restaurant Admin notification bell', 'string'), p_summary: $fromAI('summary', 'Concise explanation of why this 1-click action is recommended for the Admin', 'string'), p_action_payload: $fromAI('action_payload', 'JSON object with structured action fields (e.g. {\"order_number\": 7974} or {\"item_name\": \"Double Smash Burger\", \"is_available\": false})', 'json'), p_severity: $fromAI('severity', 'One of: info, warning, critical, opportunity', 'string', 'warning') } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a32100b7-4d1e-46c8-b5d6-002550a7494c",
+      "name": "Propose Admin 1-Click Action",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        3416,
+        488
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/get_latest_unverified_telegram_order",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_telegram_chat_id: String($('Load Live KHEM Menu & Context').first()?.json?.human_handoff_status?.telegram_chat_id || '') } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "fadf21a7-ee73-4103-b968-080c715703bc",
+      "name": "Check New Unverified Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4416,
+        416
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-unverified-order",
+              "leftValue": "={{ Boolean($('Check New Unverified Order').first()?.json?.found) && Boolean($('Check New Unverified Order').first()?.json?.order_id) }}",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "b73fcaa8-a75d-4f5b-9b55-21d30773368a",
+      "name": "Has Unverified Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4640,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_N8N_INSTANCE.app.n8n.cloud/webhook/khem-verify-order",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { order_id: String($('Check New Unverified Order').first().json.order_id), try_auto_confirm: true } }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "199b3864-9bc4-4d5f-9b3f-d712f42761aa",
+      "name": "Trigger Semantic Order Verifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4864,
+        416
+      ],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-voice",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message?.voice?.file_id || $('Telegram Trigger').item.json.message?.audio?.file_id || '' }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              }
+            },
+            {
+              "id": "not-bot-voice",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message?.from?.is_bot ?? false }}",
+              "operator": {
+                "operation": "notEquals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          }
+        },
+        "options": {}
+      },
+      "id": "c4966b7d-1f4e-4d0b-b2ce-861e2b7b1bce",
+      "name": "Has Voice Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        320,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').first().json.message?.voice?.file_id || $('Telegram Trigger').first().json.message?.audio?.file_id }}",
+        "additionalFields": {
+          "mimeType": "={{ $('Telegram Trigger').first().json.message?.voice?.mime_type || $('Telegram Trigger').first().json.message?.audio?.mime_type || 'audio/ogg' }}"
+        }
+      },
+      "id": "c667fe0a-d4f2-47bf-8fcb-aa0a82b1ef7d",
+      "name": "Download Telegram Voice File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        544
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "0009e304-0a67-4dc3-a901-e7401905e6fd",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-native-audio-latest",
+          "mode": "list",
+          "cachedResultName": "Gemini 2.5 Flash Native Audio Latest"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "54378d56-f856-41ac-be4b-0133bee75747",
+      "name": "Transcribe Voice Note (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-text",
+              "name": "message_text",
+              "type": "string",
+              "value": "={{ (() => { const rawText = $('Telegram Trigger').first()?.json?.message?.text; if (rawText && String(rawText).trim()) return String(rawText).trim(); try { const t = $('Transcribe Voice Note (Gemini)').first()?.json; const out = t?.content?.parts?.[0]?.text || t?.text || t?.output || t?.transcription || (typeof t === 'string' ? t : ''); return String(out || '').trim(); } catch (e) { return ''; } })() }}"
+            },
+            {
+              "id": "is-voice",
+              "name": "is_voice",
+              "type": "boolean",
+              "value": "={{ Boolean($('Telegram Trigger').first()?.json?.message?.voice?.file_id || $('Telegram Trigger').first()?.json?.message?.audio?.file_id) }}"
+            },
+            {
+              "id": "voice-dur",
+              "name": "voice_duration_sec",
+              "type": "number",
+              "value": "={{ Number($('Telegram Trigger').first()?.json?.message?.voice?.duration || $('Telegram Trigger').first()?.json?.message?.audio?.duration || 0) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d424cee9-9de8-4706-8d94-6edd4b7c71eb",
+      "name": "Normalize Customer Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        992,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "🎙️ Sorry, I couldn't hear that voice note clearly. Please try sending it again or type your order!\n\nعذراً، لم أتمكن من سماع الرسالة الصوتية بوضوح. من فضلك أعد إرسالها أو اكتب طلبك!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0d900277-9776-4914-aea8-64dee5b930d3",
+      "name": "Send Voice Transcription Error",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        992,
+        592
+      ],
+      "webhookId": "93f1eb52-1612-4f9c-b7ca-eb1c90dbd6ee",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Has Text Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Live KHEM Menu & Context": {
+      "main": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Friendly Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KHEM AI Restaurant Agent": {
+      "main": [
+        [
+          {
+            "node": "Should Send Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Friendly Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini 2.5 Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Customer By Phone": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Place Order In KHEM Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Order Status In KHEM Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Pending Order In KHEM Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Chat To KHEM Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Google Gemini Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Restaurant Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Restaurant Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest Customer Message & Check Takeover": {
+      "main": [
+        [
+          {
+            "node": "Is Human Takeover Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Human Takeover Active?": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Load Live KHEM Menu & Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate To Human & Leave Admin Note": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer AI Hand-Back Webhook": {
+      "main": [
+        [
+          {
+            "node": "Load Live KHEM Menu & Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Send Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Fallback GPT-5 Mini (Gateway)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send Friendly Fallback Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Fallback Incident To Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Propose Admin 1-Click Action": {
+      "ai_tool": [
+        [
+          {
+            "node": "KHEM AI Restaurant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Chat To KHEM Supabase": {
+      "main": [
+        [
+          {
+            "node": "Check New Unverified Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check New Unverified Order": {
+      "main": [
+        [
+          {
+            "node": "Has Unverified Order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Unverified Order?": {
+      "main": [
+        [
+          {
+            "node": "Trigger Semantic Order Verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text Message?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Customer Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Voice Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Voice Message?": {
+      "main": [
+        [
+          {
+            "node": "Download Telegram Voice File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask For Text Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Telegram Voice File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice Note (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Voice Transcription Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice Note (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Customer Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Voice Transcription Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Customer Input": {
+      "main": [
+        [
+          {
+            "node": "Ingest Customer Message & Check Takeover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "tags": [
+    {
+      "name": "khem-ai"
+    },
+    {
+      "name": "telegram"
+    },
+    {
+      "name": "orders"
+    }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
+}

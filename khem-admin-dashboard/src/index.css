@@ -1,0 +1,1038 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Climate Crisis", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default Flat Monochrome Tokens (overridden dynamically by data-palette & data-theme) */
+  --color-brand-300: #d4d4d8;
+  --color-brand-400: #ffffff;
+  --color-brand-500: #ffffff;
+  --color-brand-600: #e4e4e7;
+
+  --animate-fade-in: fade-in 0.25s ease-out both;
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-toast-in: toast-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-toast-progress: toast-progress linear forwards;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateX(20px) scale(0.97); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+    70% { box-shadow: 0 0 0 6px transparent; opacity: 0.9; }
+    100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+  }
+  @keyframes toast-progress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+}
+
+/* ==========================================================================
+   THEME 1 (DEFAULT): FLAT MONOCHROME — Pure Black & White, Zero Glow
+   ========================================================================== */
+
+:root,
+html[data-palette="monochrome"][data-theme="dark"],
+html:not([data-palette])[data-theme="dark"] {
+  color-scheme: dark;
+  --app-canvas: #09090b;
+  --app-surface: #0e0e11;
+  --app-surface-elevated: #141418;
+  --app-border: #222226;
+  --app-shadow: none;
+  --hatched-stroke: rgba(161, 161, 170, 0.16);
+
+  /* Brand & Ask KHEM Square Tokens (Dark: White logo alone, no square box) */
+  --logo-fg: #ffffff;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(255, 255, 255, 0.08);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #ffffff;
+
+  /* Sidebar Tokens (Flat Obsidian Zinc) */
+  --sidebar-bg: #0b0b0e;
+  --sidebar-border: #1e1e22;
+  --sidebar-pill-track: #141418;
+  --sidebar-pill-active: #27272a;
+  --sidebar-nav-active-bg: #1c1c21;
+  --sidebar-nav-active-border: #2e2e34;
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #ffffff;
+  --sidebar-badge-text: #09090b;
+  --sidebar-cta-bg: #141418;
+  --sidebar-cta-border: #27272a;
+
+  /* Hero & Primary CTA Tokens (Flat White on Black) */
+  --btn-primary-bg: #ffffff;
+  --btn-primary-fg: #09090b;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #e4e4e7;
+  --hero-bg: #141418;
+  --hero-border: #2c2c32;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #09090b;
+  --gauge-start: #a1a1aa;
+  --gauge-mid: #e4e4e7;
+  --gauge-end: #ffffff;
+
+  /* Neutral Pure Zinc Scale */
+  --color-slate-950: #09090b;
+  --color-slate-900: #0e0e11;
+  --color-slate-800: #222226;
+  --color-slate-700: #303036;
+  --color-slate-600: #52525b;
+  --color-slate-500: #71717a;
+  --color-slate-400: #a1a1aa;
+  --color-slate-300: #d4d4d8;
+  --color-slate-200: #e4e4e7;
+  --color-slate-100: #f4f4f5;
+  --color-slate-50: #ffffff;
+
+  --color-brand-300: #d4d4d8;
+  --color-brand-400: #ffffff;
+  --color-brand-500: #ffffff;
+  --color-brand-600: #e4e4e7;
+
+  /* Flat Basic Semantic Status Colors */
+  --color-emerald-300: #4ade80;
+  --color-emerald-400: #22c55e;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #16a34a;
+  --color-teal-300: #d4d4d8;
+  --color-teal-400: #a1a1aa;
+  --color-teal-500: #71717a;
+  --color-amber-200: #fef08a;
+  --color-amber-300: #fde047;
+  --color-amber-400: #eab308;
+  --color-amber-500: #eab308;
+  --color-rose-200: #fecaca;
+  --color-rose-300: #fca5a5;
+  --color-rose-400: #ef4444;
+  --color-rose-500: #ef4444;
+  --color-rose-600: #dc2626;
+  --color-sky-300: #93c5fd;
+  --color-sky-400: #3b82f6;
+  --color-sky-500: #3b82f6;
+  --color-violet-300: #d4d4d8;
+  --color-violet-400: #a1a1aa;
+  --color-violet-500: #71717a;
+  --color-indigo-300: #d4d4d8;
+  --color-indigo-400: #a1a1aa;
+}
+
+html[data-palette="monochrome"][data-theme="light"],
+html:not([data-palette])[data-theme="light"] {
+  color-scheme: light;
+  --app-canvas: #fafafa;
+  --app-surface: #ffffff;
+  --app-surface-elevated: #f4f4f5;
+  --app-border: #e4e4e7;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --hatched-stroke: rgba(113, 113, 122, 0.18);
+
+  /* Brand & Ask KHEM Logo Tokens (Light: Black logo alone, no square box) */
+  --logo-fg: #09090b;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(9, 9, 11, 0.06);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #09090b;
+
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e4e4e7;
+  --sidebar-pill-track: #f4f4f5;
+  --sidebar-pill-active: #ffffff;
+  --sidebar-nav-active-bg: #f4f4f5;
+  --sidebar-nav-active-border: #d4d4d8;
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #09090b;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #fafafa;
+  --sidebar-cta-border: #e4e4e7;
+
+  --btn-primary-bg: #09090b;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #27272a;
+  --hero-bg: #09090b;
+  --hero-border: #18181b;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #09090b;
+  --gauge-start: #52525b;
+  --gauge-mid: #18181b;
+  --gauge-end: #09090b;
+
+  --color-slate-950: #fafafa;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e4e4e7;
+  --color-slate-700: #d4d4d8;
+  --color-slate-600: #71717a;
+  --color-slate-500: #52525b;
+  --color-slate-400: #3f3f46;
+  --color-slate-300: #27272a;
+  --color-slate-200: #18181b;
+  --color-slate-100: #09090b;
+  --color-slate-50: #000000;
+
+  --color-brand-300: #3f3f46;
+  --color-brand-400: #18181b;
+  --color-brand-500: #09090b;
+  --color-brand-600: #000000;
+
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #16a34a;
+  --color-emerald-500: #16a34a;
+  --color-emerald-600: #15803d;
+  --color-teal-300: #27272a;
+  --color-teal-400: #3f3f46;
+  --color-teal-500: #52525b;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #ca8a04;
+  --color-amber-500: #ca8a04;
+  --color-rose-200: #991b1b;
+  --color-rose-300: #b91c1c;
+  --color-rose-400: #dc2626;
+  --color-rose-500: #dc2626;
+  --color-rose-600: #b91c1c;
+  --color-sky-300: #1d4ed8;
+  --color-sky-400: #2563eb;
+  --color-sky-500: #2563eb;
+  --color-violet-300: #27272a;
+  --color-violet-400: #3f3f46;
+  --color-indigo-300: #27272a;
+  --color-indigo-400: #3f3f46;
+
+  --color-amber-950: #fef9c3;
+  --color-amber-900: #fef08a;
+  --color-emerald-950: #dcfce7;
+  --color-rose-950: #fee2e2;
+}
+
+/* ==========================================================================
+   THEME 2 (SAVED CLASSIC): KHEM EMERALD — Original Luminous Mint-Jade & Glow
+   ========================================================================== */
+
+html[data-palette="emerald"][data-theme="dark"] {
+  color-scheme: dark;
+  --app-canvas: #090a0d;
+  --app-surface: #111318;
+  --app-surface-elevated: #171a22;
+  --app-border: #1d212b;
+  --app-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55);
+  --hatched-stroke: rgba(148, 163, 184, 0.2);
+
+  /* Emerald Dark: Emerald logo alone (no square box) */
+  --logo-fg: #34d399;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(52, 211, 153, 0.1);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #34d399;
+
+  --sidebar-bg: #0c0e12;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-pill-track: #14171f;
+  --sidebar-pill-active: #202531;
+  --sidebar-nav-active-bg: linear-gradient(90deg, #171b24 0%, #1c212c 100%);
+  --sidebar-nav-active-border: rgba(52, 211, 153, 0.22);
+  --sidebar-nav-active-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sidebar-badge-bg: #34d399;
+  --sidebar-badge-text: #042f2e;
+  --sidebar-cta-bg: linear-gradient(135deg, #12161e 0%, #171d26 100%);
+  --sidebar-cta-border: rgba(52, 211, 153, 0.16);
+
+  --btn-primary-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: 0 6px 18px -4px rgba(16, 185, 129, 0.38);
+  --btn-primary-hover-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --hero-bg: linear-gradient(135deg, #059669 0%, #10b981 55%, #14b8a6 100%);
+  --hero-border: rgba(255, 255, 255, 0.16);
+  --hero-shadow: 0 14px 32px -8px rgba(16, 185, 129, 0.36);
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #059669;
+  --gauge-start: #059669;
+  --gauge-mid: #10b981;
+  --gauge-end: #5cf2b8;
+
+  --color-slate-950: #090a0d;
+  --color-slate-900: #111318;
+  --color-slate-800: #1d212b;
+  --color-slate-700: #2b3140;
+  --color-slate-600: #50596e;
+  --color-slate-500: #758099;
+  --color-slate-400: #9aa4bc;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f5f7fb;
+  --color-slate-50: #ffffff;
+
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+}
+
+html[data-palette="emerald"][data-theme="light"] {
+  color-scheme: light;
+  --app-canvas: #f5f6f8;
+  --app-surface: #ffffff;
+  --app-surface-elevated: #f8f9fb;
+  --app-border: #e5e7ee;
+  --app-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.025);
+  --hatched-stroke: rgba(100, 116, 139, 0.22);
+
+  /* Emerald Light: Emerald logo alone (no square box) */
+  --logo-fg: #059669;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(5, 150, 105, 0.08);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #059669;
+
+  --sidebar-bg: #fbfbfd;
+  --sidebar-border: #e6e8ef;
+  --sidebar-pill-track: #eff1f5;
+  --sidebar-pill-active: #ffffff;
+  --sidebar-nav-active-bg: #ffffff;
+  --sidebar-nav-active-border: #dfe3ec;
+  --sidebar-nav-active-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --sidebar-badge-bg: #10b981;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #ffffff;
+  --sidebar-cta-border: #dfe3ec;
+
+  --btn-primary-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: 0 6px 18px -4px rgba(16, 185, 129, 0.38);
+  --btn-primary-hover-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --hero-bg: linear-gradient(135deg, #059669 0%, #10b981 55%, #14b8a6 100%);
+  --hero-border: rgba(255, 255, 255, 0.16);
+  --hero-shadow: 0 14px 32px -8px rgba(16, 185, 129, 0.36);
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #059669;
+  --gauge-start: #059669;
+  --gauge-mid: #10b981;
+  --gauge-end: #5cf2b8;
+
+  --color-slate-950: #f5f6f8;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e5e7ee;
+  --color-slate-700: #cfd4e0;
+  --color-slate-600: #7b8498;
+  --color-slate-500: #646e82;
+  --color-slate-400: #475166;
+  --color-slate-300: #333c4f;
+  --color-slate-200: #1e2433;
+  --color-slate-100: #0f131d;
+  --color-slate-50: #090c14;
+
+  --color-brand-300: #059669;
+  --color-brand-400: #059669;
+  --color-brand-500: #10b981;
+  --color-brand-600: #047857;
+
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #e11d48;
+  --color-violet-300: #6d28d9;
+  --color-teal-300: #0f766e;
+  --color-indigo-300: #4338ca;
+
+  --color-amber-950: #fef3c7;
+  --color-amber-900: #fde68a;
+  --color-emerald-950: #d1fae5;
+  --color-rose-950: #ffe4e6;
+}
+
+/* ==========================================================================
+   THEME 3: COBALT STUDIO — Crisp Slate & Flat Royal Blue (Linear / Stripe)
+   ========================================================================== */
+
+html[data-palette="cobalt"][data-theme="dark"] {
+  color-scheme: dark;
+  --app-canvas: #080b12;
+  --app-surface: #0e131f;
+  --app-surface-elevated: #141b2b;
+  --app-border: #1e273d;
+  --app-shadow: none;
+  --hatched-stroke: rgba(148, 163, 184, 0.16);
+
+  --logo-fg: #60a5fa;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(96, 165, 250, 0.1);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #60a5fa;
+
+  --sidebar-bg: #0a0e18;
+  --sidebar-border: #1a2236;
+  --sidebar-pill-track: #121827;
+  --sidebar-pill-active: #1e2942;
+  --sidebar-nav-active-bg: #151e32;
+  --sidebar-nav-active-border: rgba(59, 130, 246, 0.35);
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #3b82f6;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #111827;
+  --sidebar-cta-border: #1e293b;
+
+  --btn-primary-bg: #3b82f6;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #2563eb;
+  --hero-bg: #1d4ed8;
+  --hero-border: #3b82f6;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #1d4ed8;
+  --gauge-start: #1d4ed8;
+  --gauge-mid: #3b82f6;
+  --gauge-end: #93c5fd;
+
+  --color-slate-950: #080b12;
+  --color-slate-900: #0e131f;
+  --color-slate-800: #1e273d;
+  --color-slate-700: #2b3856;
+  --color-slate-600: #4c5d80;
+  --color-slate-500: #7284a8;
+  --color-slate-400: #99a8c7;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f1f5f9;
+  --color-slate-50: #ffffff;
+
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+}
+
+html[data-palette="cobalt"][data-theme="light"] {
+  color-scheme: light;
+  --app-canvas: #f5f7fc;
+  --app-surface: #ffffff;
+  --app-surface-elevated: #eef2fa;
+  --app-border: #dde3f0;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --hatched-stroke: rgba(100, 116, 139, 0.18);
+
+  --logo-fg: #2563eb;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(37, 99, 235, 0.08);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #2563eb;
+
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #dde3f0;
+  --sidebar-pill-track: #eef2fa;
+  --sidebar-pill-active: #ffffff;
+  --sidebar-nav-active-bg: #eff6ff;
+  --sidebar-nav-active-border: #bfdbfe;
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #2563eb;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #f8fafc;
+  --sidebar-cta-border: #dde3f0;
+
+  --btn-primary-bg: #2563eb;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #1d4ed8;
+  --hero-bg: #1d4ed8;
+  --hero-border: #1e40af;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #1d4ed8;
+  --gauge-start: #1d4ed8;
+  --gauge-mid: #2563eb;
+  --gauge-end: #60a5fa;
+
+  --color-slate-950: #f5f7fc;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #dde3f0;
+  --color-slate-700: #c7d1e4;
+  --color-slate-600: #64748b;
+  --color-slate-500: #475569;
+  --color-slate-400: #334155;
+  --color-slate-300: #1e293b;
+  --color-slate-200: #0f172a;
+  --color-slate-100: #090d16;
+  --color-slate-50: #020617;
+
+  --color-brand-300: #1d4ed8;
+  --color-brand-400: #2563eb;
+  --color-brand-500: #2563eb;
+  --color-brand-600: #1d4ed8;
+
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #16a34a;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #ca8a04;
+  --color-sky-300: #1d4ed8;
+  --color-sky-400: #2563eb;
+  --color-rose-200: #991b1b;
+  --color-rose-300: #b91c1c;
+  --color-rose-400: #dc2626;
+  --color-violet-300: #6d28d9;
+  --color-teal-300: #0f766e;
+  --color-indigo-300: #4338ca;
+
+  --color-amber-950: #fef9c3;
+  --color-amber-900: #fef08a;
+  --color-emerald-950: #dcfce7;
+  --color-rose-950: #fee2e2;
+}
+
+/* ==========================================================================
+   THEME 4: WARM ESPRESSO — Hospitality Bistro Stone & Copper
+   ========================================================================== */
+
+html[data-palette="terracotta"][data-theme="dark"] {
+  color-scheme: dark;
+  --app-canvas: #0e0b09;
+  --app-surface: #16120f;
+  --app-surface-elevated: #1f1915;
+  --app-border: #2c241e;
+  --app-shadow: none;
+  --hatched-stroke: rgba(168, 152, 138, 0.16);
+
+  --logo-fg: #f08c4b;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(240, 140, 75, 0.1);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #f08c4b;
+
+  --sidebar-bg: #110d0b;
+  --sidebar-border: #251e19;
+  --sidebar-pill-track: #1b1511;
+  --sidebar-pill-active: #2c231c;
+  --sidebar-nav-active-bg: #221b16;
+  --sidebar-nav-active-border: rgba(240, 140, 75, 0.35);
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #e07232;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #1b1511;
+  --sidebar-cta-border: #2c241e;
+
+  --btn-primary-bg: #e07232;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #c85f23;
+  --hero-bg: #b8531b;
+  --hero-border: #e07232;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #b8531b;
+  --gauge-start: #b8531b;
+  --gauge-mid: #e07232;
+  --gauge-end: #f6b082;
+
+  --color-slate-950: #0e0b09;
+  --color-slate-900: #16120f;
+  --color-slate-800: #2c241e;
+  --color-slate-700: #3d322a;
+  --color-slate-600: #695a4f;
+  --color-slate-500: #8f7e72;
+  --color-slate-400: #b5a69b;
+  --color-slate-300: #d9cfc7;
+  --color-slate-200: #ede6e0;
+  --color-slate-100: #f7f3f0;
+  --color-slate-50: #ffffff;
+
+  --color-brand-300: #f6b082;
+  --color-brand-400: #f08c4b;
+  --color-brand-500: #e07232;
+  --color-brand-600: #c85f23;
+}
+
+html[data-palette="terracotta"][data-theme="light"] {
+  color-scheme: light;
+  --app-canvas: #faf7f2;
+  --app-surface: #ffffff;
+  --app-surface-elevated: #f3ede4;
+  --app-border: #e6ddd1;
+  --app-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  --hatched-stroke: rgba(120, 113, 108, 0.18);
+
+  --logo-fg: #c2571a;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(194, 87, 26, 0.08);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #c2571a;
+
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e6ddd1;
+  --sidebar-pill-track: #f3ede4;
+  --sidebar-pill-active: #ffffff;
+  --sidebar-nav-active-bg: #fff7ed;
+  --sidebar-nav-active-border: #fed7aa;
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #c2571a;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #faf7f2;
+  --sidebar-cta-border: #e6ddd1;
+
+  --btn-primary-bg: #c2571a;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #a34512;
+  --hero-bg: #b8531b;
+  --hero-border: #9a4213;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #b8531b;
+  --gauge-start: #9a4213;
+  --gauge-mid: #c2571a;
+  --gauge-end: #f08c4b;
+
+  --color-slate-950: #faf7f2;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e6ddd1;
+  --color-slate-700: #d6c9b8;
+  --color-slate-600: #78716c;
+  --color-slate-500: #57534e;
+  --color-slate-400: #44403c;
+  --color-slate-300: #292524;
+  --color-slate-200: #1c1917;
+  --color-slate-100: #120f0d;
+  --color-slate-50: #0a0807;
+
+  --color-brand-300: #9a4213;
+  --color-brand-400: #c2571a;
+  --color-brand-500: #c2571a;
+  --color-brand-600: #9a4213;
+
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #16a34a;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #ca8a04;
+  --color-sky-300: #1d4ed8;
+  --color-sky-400: #2563eb;
+  --color-rose-200: #991b1b;
+  --color-rose-300: #b91c1c;
+  --color-rose-400: #dc2626;
+  --color-violet-300: #6d28d9;
+  --color-teal-300: #0f766e;
+  --color-indigo-300: #4338ca;
+
+  --color-amber-950: #fef9c3;
+  --color-amber-900: #fef08a;
+  --color-emerald-950: #dcfce7;
+  --color-rose-950: #fee2e2;
+}
+
+/* ==========================================================================
+   THEME 5: MIDNIGHT CRIMSON — Editorial Obsidian & Flat Ruby Red
+   ========================================================================== */
+
+html[data-palette="crimson"][data-theme="dark"] {
+  color-scheme: dark;
+  --app-canvas: #0a090b;
+  --app-surface: #110f13;
+  --app-surface-elevated: #18151b;
+  --app-border: #26212b;
+  --app-shadow: none;
+  --hatched-stroke: rgba(161, 161, 170, 0.16);
+
+  --logo-fg: #fb7185;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(251, 113, 133, 0.1);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #fb7185;
+
+  --sidebar-bg: #0d0b0f;
+  --sidebar-border: #221d26;
+  --sidebar-pill-track: #161319;
+  --sidebar-pill-active: #27212d;
+  --sidebar-nav-active-bg: #1d1822;
+  --sidebar-nav-active-border: rgba(244, 63, 94, 0.35);
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #f43f5e;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #161319;
+  --sidebar-cta-border: #26212b;
+
+  --btn-primary-bg: #e11d48;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #be123c;
+  --hero-bg: #be123c;
+  --hero-border: #f43f5e;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #be123c;
+  --gauge-start: #be123c;
+  --gauge-mid: #f43f5e;
+  --gauge-end: #fda4af;
+
+  --color-slate-950: #0a090b;
+  --color-slate-900: #110f13;
+  --color-slate-800: #26212b;
+  --color-slate-700: #362f3d;
+  --color-slate-600: #5c5466;
+  --color-slate-500: #80778c;
+  --color-slate-400: #aba2b5;
+  --color-slate-300: #d6d0dc;
+  --color-slate-200: #ebe7ef;
+  --color-slate-100: #f6f4f8;
+  --color-slate-50: #ffffff;
+
+  --color-brand-300: #fda4af;
+  --color-brand-400: #fb7185;
+  --color-brand-500: #f43f5e;
+  --color-brand-600: #e11d48;
+}
+
+html[data-palette="crimson"][data-theme="light"] {
+  color-scheme: light;
+  --app-canvas: #faf9fb;
+  --app-surface: #ffffff;
+  --app-surface-elevated: #f4f1f6;
+  --app-border: #e6e1eb;
+  --app-shadow: 0 1px 2px rgba(15, 10, 20, 0.04);
+  --hatched-stroke: rgba(113, 113, 122, 0.18);
+
+  --logo-fg: #e11d48;
+  --ask-btn-bg: transparent;
+  --ask-btn-hover-bg: rgba(225, 29, 72, 0.08);
+  --ask-btn-border: transparent;
+  --ask-btn-fg: #e11d48;
+
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e6e1eb;
+  --sidebar-pill-track: #f4f1f6;
+  --sidebar-pill-active: #ffffff;
+  --sidebar-nav-active-bg: #fff1f2;
+  --sidebar-nav-active-border: #fecdd3;
+  --sidebar-nav-active-shadow: none;
+  --sidebar-badge-bg: #e11d48;
+  --sidebar-badge-text: #ffffff;
+  --sidebar-cta-bg: #faf9fb;
+  --sidebar-cta-border: #e6e1eb;
+
+  --btn-primary-bg: #e11d48;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: none;
+  --btn-primary-hover-bg: #be123c;
+  --hero-bg: #be123c;
+  --hero-border: #9f1239;
+  --hero-shadow: none;
+  --hero-fg: #ffffff;
+  --hero-icon-fg: #be123c;
+  --gauge-start: #9f1239;
+  --gauge-mid: #e11d48;
+  --gauge-end: #fb7185;
+
+  --color-slate-950: #faf9fb;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e6e1eb;
+  --color-slate-700: #d5cedd;
+  --color-slate-600: #71717a;
+  --color-slate-500: #52525b;
+  --color-slate-400: #3f3f46;
+  --color-slate-300: #27272a;
+  --color-slate-200: #18181b;
+  --color-slate-100: #09090b;
+  --color-slate-50: #000000;
+
+  --color-brand-300: #be123c;
+  --color-brand-400: #e11d48;
+  --color-brand-500: #e11d48;
+  --color-brand-600: #be123c;
+
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #16a34a;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #ca8a04;
+  --color-sky-300: #1d4ed8;
+  --color-sky-400: #2563eb;
+  --color-rose-200: #991b1b;
+  --color-rose-300: #b91c1c;
+  --color-rose-400: #dc2626;
+  --color-violet-300: #6d28d9;
+  --color-teal-300: #0f766e;
+  --color-indigo-300: #4338ca;
+
+  --color-amber-950: #fef9c3;
+  --color-amber-900: #fef08a;
+  --color-emerald-950: #dcfce7;
+  --color-rose-950: #fee2e2;
+}
+
+/* ==========================================================================
+   Flatness & Theme-Specific Contrast Guards
+   ========================================================================== */
+
+/* Flat badges & avatars across all flat palettes (Monochrome, Cobalt, Terracotta, Crimson) */
+html[data-palette="monochrome"][data-theme="dark"] .bg-gradient-to-br.from-brand-500 {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  box-shadow: none !important;
+}
+html[data-palette="monochrome"][data-theme="dark"] .bg-gradient-to-br.from-brand-500 .keep-white,
+html[data-palette="monochrome"][data-theme="dark"] .bg-gradient-to-br.from-brand-500 svg {
+  color: #09090b !important;
+}
+
+html[data-palette="monochrome"][data-theme="light"] .bg-gradient-to-br.from-brand-500 {
+  background-image: none !important;
+  background-color: #09090b !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-palette="cobalt"] .bg-gradient-to-br.from-brand-500,
+html[data-palette="terracotta"] .bg-gradient-to-br.from-brand-500,
+html[data-palette="crimson"] .bg-gradient-to-br.from-brand-500 {
+  background-image: none !important;
+  background-color: var(--color-brand-500) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* Remove glowy colored shadows in all flat palettes */
+html:not([data-palette="emerald"]) [class*="shadow-brand"],
+html:not([data-palette="emerald"]) [class*="shadow-emerald"],
+html:not([data-palette="emerald"]) [class*="shadow-amber"] {
+  --tw-shadow-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Ensure solid bg-brand-500 pills/checks have high contrast in Dark Monochrome (white bg -> black fg) */
+html[data-palette="monochrome"][data-theme="dark"] .bg-brand-500,
+html[data-palette="monochrome"][data-theme="dark"] .bg-brand-500.keep-white {
+  color: #09090b !important;
+}
+html[data-palette="monochrome"][data-theme="dark"] .bg-brand-500 svg {
+  color: #09090b !important;
+}
+html[data-palette="monochrome"][data-theme="dark"] [role="switch"][aria-checked="true"].bg-brand-500 > span {
+  background-color: #09090b !important;
+}
+
+/* Text-white adaptation in Light Mode (protects explicit .keep-white & solid buttons) */
+html[data-theme="light"] .text-white:not(.keep-white):not(.bg-rose-600):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-violet-600):not(.bg-brand-500) {
+  color: #09090b;
+}
+
+html[data-theme="light"] .keep-white,
+html[data-theme="light"] .keep-white .text-white {
+  color: #ffffff !important;
+}
+
+/* Modal & Drawer Backdrop Scrim in Light Mode */
+html[data-theme="light"] .fixed.inset-0.bg-slate-950\/80,
+html[data-theme="light"] .fixed.inset-0.bg-slate-950\/75,
+html[data-theme="light"] .fixed.inset-0.bg-slate-950\/70,
+html[data-theme="light"] .fixed.inset-0.bg-black\/60 {
+  background-color: rgba(9, 9, 11, 0.45) !important;
+}
+
+/* User Font Scale Preferences */
+html[data-font-scale="compact"] {
+  font-size: 14.5px;
+}
+html[data-font-scale="default"] {
+  font-size: 16px;
+}
+html[data-font-scale="comfortable"] {
+  font-size: 17px;
+}
+
+/* User Reduced Motion Preference */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@layer base {
+  html, body {
+    overflow-x: clip;
+  }
+  body {
+    background-color: var(--app-canvas);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    color: var(--color-slate-200);
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.22s ease, color 0.22s ease;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.028em;
+  }
+  /* Unified crisp geometric numeric typography matching Sales Overview across the whole app */
+  .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+  }
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    @apply bg-brand-500/25 text-brand-300;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-400;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-700) transparent;
+  }
+}
+
+@layer components {
+  .stakent-sidebar {
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+  }
+  .stakent-pill-track {
+    background-color: var(--sidebar-pill-track);
+    border: 1px solid var(--sidebar-border);
+  }
+  .stakent-pill-active {
+    background-color: var(--sidebar-pill-active);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  .stakent-nav-active {
+    background: var(--sidebar-nav-active-bg);
+    border: 1px solid var(--sidebar-nav-active-border);
+    box-shadow: var(--sidebar-nav-active-shadow);
+  }
+  .stakent-badge {
+    background-color: var(--sidebar-badge-bg);
+    color: var(--sidebar-badge-text);
+  }
+  .stakent-cta-card {
+    background: var(--sidebar-cta-bg);
+    border: 1px solid var(--sidebar-cta-border);
+  }
+
+  /* Ask KHEM Slightly-Rounded Square Trigger & Panel Icon (adapts cleanly per theme & light/dark mode) */
+  .ask-khem-square {
+    background-color: var(--ask-btn-bg);
+    border: 1px solid var(--ask-btn-border);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .ask-khem-square:hover {
+    background-color: var(--ask-btn-hover-bg);
+  }
+
+  .card {
+    border-radius: 1.25rem;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface);
+    box-shadow: var(--app-shadow);
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  /* Primary KPI Hero Card */
+  .hero-card-emerald {
+    border-radius: 1.25rem;
+    background: var(--hero-bg);
+    color: var(--hero-fg);
+    box-shadow: var(--hero-shadow);
+    border: 1px solid var(--hero-border);
+  }
+
+  /* Subtle Diagonal Hatched Pattern */
+  .pattern-hatched {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--hatched-stroke),
+      var(--hatched-stroke) 3px,
+      transparent 3px,
+      transparent 8px
+    );
+  }
+
+  .skeleton {
+    @apply rounded-xl bg-slate-800/80;
+    background-image: linear-gradient(
+      90deg,
+      transparent 0,
+      rgb(148 163 184 / 0.12) 50%,
+      transparent 100%
+    );
+    background-size: 400px 100%;
+    background-repeat: no-repeat;
+    animation: var(--animate-shimmer);
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-sm text-slate-100
+      placeholder:text-slate-500 transition-colors
+      focus:border-brand-500/70 focus:outline-none focus:ring-4 focus:ring-brand-500/12;
+  }
+}
+
+/* Unified Button System across ALL pages */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold
+    transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg) !important;
+  box-shadow: var(--btn-primary-shadow);
+}
+.btn-primary:hover {
+  background: var(--btn-primary-hover-bg);
+}
+html[data-palette="emerald"] .btn-primary:hover {
+  filter: brightness(1.07);
+}
+.btn-primary svg,
+.btn-primary span {
+  color: inherit;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-800 bg-slate-900 text-slate-200 hover:border-slate-700 hover:bg-slate-800/60;
+}
+@utility btn-ghost {
+  @apply btn text-slate-400 hover:bg-slate-800/60 hover:text-slate-100;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgb(148 163 184 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

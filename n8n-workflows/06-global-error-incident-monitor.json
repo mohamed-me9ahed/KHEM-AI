@@ -1,0 +1,189 @@
+{
+  "name": "KHEM AI — Global Workflow Error & Incident Monitor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "470c9a55-c02c-4d79-8b67-5b16e4f63fd8",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT.supabase.co/rest/v1/rpc/log_workflow_incident",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n        p_workflow_id: $('On Workflow Error').first()?.json?.workflow?.id || 'unknown',\n        p_workflow_name: $('On Workflow Error').first()?.json?.workflow?.name || 'Unnamed Workflow',\n        p_failed_node: $('On Workflow Error').first()?.json?.execution?.lastNodeExecuted || 'Unknown Node',\n        p_error_message: $('On Workflow Error').first()?.json?.execution?.error?.message || 'Unhandled workflow error',\n        p_error_description: $('On Workflow Error').first()?.json?.execution?.error?.description || null,\n        p_execution_id: $('On Workflow Error').first()?.json?.execution?.id || null,\n        p_execution_url: $('On Workflow Error').first()?.json?.execution?.url || null,\n        p_severity: 'critical',\n        p_source: 'error_trigger',\n        p_cooldown_minutes: 10\n      }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "51be80f6-6792-4351-9c90-394cc18e6f08",
+      "name": "Log Incident To Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "KHEM-AI Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Log Incident To Supabase').first()?.json?.owner_telegram_chat_id || 'YOUR_OWNER_TELEGRAM_CHAT_ID' }}",
+        "text": "={{ (() => {\n        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n        const ev = $('On Workflow Error').first()?.json || {};\n        const db = $('Log Incident To Supabase').first()?.json || {};\n        const wfName = esc(db.workflow_name || ev.workflow?.name || 'Unknown Workflow');\n        const wfId = esc(db.workflow_id || ev.workflow?.id || 'unknown');\n        const failedNode = esc(db.failed_node || ev.execution?.lastNodeExecuted || 'Unknown Node');\n        const errMsg = esc((db.error_message || ev.execution?.error?.message || 'Unhandled error').slice(0, 500));\n        const errDesc = esc((db.error_description || ev.execution?.error?.description || '').slice(0, 300));\n        const execUrl = db.execution_url || ev.execution?.url || '';\n        const editorUrl = db.editor_url || (execUrl && execUrl.includes('/executions/') ? execUrl.split('/executions/')[0] : ('https://YOUR_N8N_INSTANCE.app.n8n.cloud/workflow/' + wfId));\n        const cairoTime = esc(db.cairo_time || DateTime.now().setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm:ss'));\n        const lines = [\n          '🚨 <b>KHEM AI — Workflow Incident Alert</b>',\n          '',\n          '<b>Workflow:</b> ' + wfName + ' (<code>' + wfId + '</code>)',\n          '<b>Failed Node:</b> <code>' + failedNode + '</code>',\n          '<b>Error:</b> ' + errMsg,\n        ];\n        if (errDesc) lines.push('<b>Details:</b> ' + errDesc);\n        lines.push('<b>Time (Cairo):</b> ' + cairoTime);\n        if (execUrl) lines.push('🔎 <a href=\"' + esc(execUrl) + '\">Inspect Failed Execution</a>');\n        if (editorUrl) lines.push('🛠 <a href=\"' + esc(editorUrl) + '\">Open Workflow Editor</a>');\n        lines.push('');\n        lines.push('<i>Also logged to your KHEM Admin Dashboard Notification Bell.</i>');\n        return lines.join('\\n');\n      })() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "f69d75f8-a719-4f93-bfae-7da05dd6015a",
+      "name": "Send Admin Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "webhookId": "4042dddc-9de9-4fb4-af30-9e0659cce099",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Log Incident To Supabase').first()?.json?.admin_emails || 'YOUR_ADMIN_EMAIL@example.com' }}",
+        "subject": "={{ '[KHEM AI ALERT] Workflow Error: ' + ($('Log Incident To Supabase').first()?.json?.workflow_name || $('On Workflow Error').first()?.json?.workflow?.name || 'Workflow Failure') }}",
+        "message": "={{ (() => {\n        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n        const ev = $('On Workflow Error').first()?.json || {};\n        const db = $('Log Incident To Supabase').first()?.json || {};\n        const wfName = esc(db.workflow_name || ev.workflow?.name || 'Unknown Workflow');\n        const wfId = esc(db.workflow_id || ev.workflow?.id || 'unknown');\n        const failedNode = esc(db.failed_node || ev.execution?.lastNodeExecuted || 'Unknown Node');\n        const errMsg = esc(db.error_message || ev.execution?.error?.message || 'Unhandled error');\n        const errDesc = esc(db.error_description || ev.execution?.error?.description || '');\n        const execUrl = db.execution_url || ev.execution?.url || '';\n        const editorUrl = db.editor_url || (execUrl && execUrl.includes('/executions/') ? execUrl.split('/executions/')[0] : ('https://YOUR_N8N_INSTANCE.app.n8n.cloud/workflow/' + wfId));\n        const cairoTime = esc(db.cairo_time || DateTime.now().setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm:ss'));\n        return '<div style=\"font-family:Inter,Segoe UI,Arial,sans-serif;max-width:620px;margin:0 auto;background:#0f131a;color:#e2e8f0;border:1px solid #262c3a;border-radius:16px;overflow:hidden\">'\n          + '<div style=\"background:linear-gradient(135deg,#9f1239,#be123c);padding:20px 24px\">'\n          + '<h2 style=\"margin:0;color:#ffffff;font-size:18px\">🚨 KHEM AI — Workflow Error Alert</h2>'\n          + '<p style=\"margin:6px 0 0;color:#ffe4e6;font-size:13px\">An unhandled workflow error occurred in production.</p>'\n          + '</div>'\n          + '<div style=\"padding:24px;font-size:14px;line-height:1.6\">'\n          + '<table style=\"width:100%;border-collapse:collapse;margin-bottom:16px\">'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8;width:130px\">Workflow</td><td style=\"padding:6px 0;color:#f8fafc;font-weight:600\">' + wfName + ' <code style=\"color:#34d399\">(' + wfId + ')</code></td></tr>'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8\">Failed Node</td><td style=\"padding:6px 0;color:#fbbf24;font-family:monospace\">' + failedNode + '</td></tr>'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8\">Time (Cairo)</td><td style=\"padding:6px 0;color:#cbd5e1\">' + cairoTime + '</td></tr>'\n          + '</table>'\n          + '<div style=\"background:#181d27;border:1px solid #334155;border-radius:10px;padding:14px;margin-bottom:18px\">'\n          + '<div style=\"font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#f87171;font-weight:700;margin-bottom:6px\">Error Message</div>'\n          + '<div style=\"font-family:monospace;font-size:13px;color:#fecdd3;word-break:break-word\">' + errMsg + '</div>'\n          + (errDesc ? '<div style=\"margin-top:8px;font-size:12px;color:#94a3b8\">' + errDesc + '</div>' : '')\n          + '</div>'\n          + '<div style=\"display:flex;gap:10px;flex-wrap:wrap\">'\n          + (execUrl ? '<a href=\"' + esc(execUrl) + '\" style=\"display:inline-block;background:#10b981;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px;font-size:13px\">Inspect Failed Execution ↗</a>' : '')\n          + (editorUrl ? '<a href=\"' + esc(editorUrl) + '\" style=\"display:inline-block;background:#1e293b;color:#e2e8f0;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px;font-size:13px;border:1px solid #334155\">Open Workflow Editor ↗</a>' : '')\n          + '</div>'\n          + '<p style=\"margin:20px 0 0;font-size:12px;color:#64748b\">This incident was also recorded in your KHEM AI Admin Dashboard Notification Bell.</p>'\n          + '</div></div>';\n      })() }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "KHEM AI Incident Monitor"
+        }
+      },
+      "id": "1216e8ae-4a46-49c1-82dd-e8e3457e0103",
+      "name": "Send Admin Error Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1744,
+        656
+      ],
+      "webhookId": "4c68be90-6041-442f-ab2c-74679b6a05e6",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ADMIN_EMAIL@example.com",
+        "subject": "={{ '[KHEM AI ALERT] Workflow Error: ' + ($('Log Incident To Supabase').first()?.json?.workflow_name || $('On Workflow Error').first()?.json?.workflow?.name || 'Workflow Failure') }}",
+        "message": "={{ (() => {\n        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n        const ev = $('On Workflow Error').first()?.json || {};\n        const db = $('Log Incident To Supabase').first()?.json || {};\n        const wfName = esc(db.workflow_name || ev.workflow?.name || 'Unknown Workflow');\n        const wfId = esc(db.workflow_id || ev.workflow?.id || 'unknown');\n        const failedNode = esc(db.failed_node || ev.execution?.lastNodeExecuted || 'Unknown Node');\n        const errMsg = esc(db.error_message || ev.execution?.error?.message || 'Unhandled error');\n        const errDesc = esc(db.error_description || ev.execution?.error?.description || '');\n        const execUrl = db.execution_url || ev.execution?.url || '';\n        const editorUrl = db.editor_url || (execUrl && execUrl.includes('/executions/') ? execUrl.split('/executions/')[0] : ('https://YOUR_N8N_INSTANCE.app.n8n.cloud/workflow/' + wfId));\n        const cairoTime = esc(db.cairo_time || DateTime.now().setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm:ss'));\n        return '<div style=\"font-family:Inter,Segoe UI,Arial,sans-serif;max-width:620px;margin:0 auto;background:#0f131a;color:#e2e8f0;border:1px solid #262c3a;border-radius:16px;overflow:hidden\">'\n          + '<div style=\"background:linear-gradient(135deg,#9f1239,#be123c);padding:20px 24px\">'\n          + '<h2 style=\"margin:0;color:#ffffff;font-size:18px\">🚨 KHEM AI — Workflow Error Alert</h2>'\n          + '<p style=\"margin:6px 0 0;color:#ffe4e6;font-size:13px\">An unhandled workflow error occurred in production.</p>'\n          + '</div>'\n          + '<div style=\"padding:24px;font-size:14px;line-height:1.6\">'\n          + '<table style=\"width:100%;border-collapse:collapse;margin-bottom:16px\">'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8;width:130px\">Workflow</td><td style=\"padding:6px 0;color:#f8fafc;font-weight:600\">' + wfName + ' <code style=\"color:#34d399\">(' + wfId + ')</code></td></tr>'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8\">Failed Node</td><td style=\"padding:6px 0;color:#fbbf24;font-family:monospace\">' + failedNode + '</td></tr>'\n          + '<tr><td style=\"padding:6px 0;color:#94a3b8\">Time (Cairo)</td><td style=\"padding:6px 0;color:#cbd5e1\">' + cairoTime + '</td></tr>'\n          + '</table>'\n          + '<div style=\"background:#181d27;border:1px solid #334155;border-radius:10px;padding:14px;margin-bottom:18px\">'\n          + '<div style=\"font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#f87171;font-weight:700;margin-bottom:6px\">Error Message</div>'\n          + '<div style=\"font-family:monospace;font-size:13px;color:#fecdd3;word-break:break-word\">' + errMsg + '</div>'\n          + (errDesc ? '<div style=\"margin-top:8px;font-size:12px;color:#94a3b8\">' + errDesc + '</div>' : '')\n          + '</div>'\n          + '<div style=\"display:flex;gap:10px;flex-wrap:wrap\">'\n          + (execUrl ? '<a href=\"' + esc(execUrl) + '\" style=\"display:inline-block;background:#10b981;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px;font-size:13px\">Inspect Failed Execution ↗</a>' : '')\n          + (editorUrl ? '<a href=\"' + esc(editorUrl) + '\" style=\"display:inline-block;background:#1e293b;color:#e2e8f0;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px;font-size:13px;border:1px solid #334155\">Open Workflow Editor ↗</a>' : '')\n          + '</div>'\n          + '<p style=\"margin:20px 0 0;font-size:12px;color:#64748b\">This incident was also recorded in your KHEM AI Admin Dashboard Notification Bell.</p>'\n          + '</div></div>';\n      })() }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "KHEM AI Incident Monitor"
+        }
+      },
+      "id": "63ea248d-e246-4c55-9613-9d16a7a67025",
+      "name": "Send Admin Error Email1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "4c68be90-6041-442f-ab2c-74679b6a05e6",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Log Incident To Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Incident To Supabase": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Admin Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Error Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "binaryMode": "separate"
+  },
+  "tags": [
+    {
+      "name": "khem-ai"
+    },
+    {
+      "name": "telegram"
+    },
+    {
+      "name": "error-monitor"
+    }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
+}

@@ -1,0 +1,39 @@
+# Duplicate / local backup folders, shortcuts & local-only docs/assets
+DEPI GP/
+*.lnk
+~$*.docx
+Ideas.md
+KHEM_AI_Team_Roles.docx
+KHEM_AI_FULL_DOCUMENTATION.md
+KHEM_AI_CHAPTER_14_FRONTEND.md
+/khem_new_logo.ico
+/khem_new_logo.png
+
+# Environment files & local secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Node / Vite build artifacts
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs & OS clutter
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+.idea/
